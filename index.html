@@ -1354,6 +1354,57 @@
         if (typeof sub === 'string') subtitleSub.textContent = sub;
       }
 
+      function setSpeechIndicator(mode, text) {
+        if (!speechStatusRow || !speechBadge || !micMeterFill) return;
+        if (!mode) {
+          speechStatusRow.classList.remove('visible');
+          speechBadge.className = 'speech-badge';
+          micMeterFill.style.width = '0%';
+          return;
+        }
+        speechStatusRow.classList.add('visible');
+        speechBadge.className = 'speech-badge ' + mode;
+        speechBadge.textContent = text;
+      }
+
+      function updateMicMeter(level) {
+        if (!micMeterFill) return;
+        const pct = Math.max(0, Math.min(100, Math.round((Number(level) || 0) * 100)));
+        micMeterFill.style.width = pct + '%';
+      }
+
+      function setUserTranscript(text, isInterim) {
+        const cleaned = String(text || '').trim();
+        if (!cleaned || !transcriptBox || !transcriptUserRow || !transcriptUserText) return;
+        transcriptBox.classList.add('visible');
+        transcriptUserRow.style.display = 'block';
+        transcriptUserText.textContent = cleaned;
+        transcriptUserText.classList.toggle('interim', Boolean(isInterim));
+      }
+
+      function setAiTranscript(text, append) {
+        const cleaned = String(text || '');
+        if (!cleaned.trim() || !transcriptBox || !transcriptAiRow || !transcriptAiText) return;
+        if (append) {
+          currentAiTranscript += cleaned;
+        } else {
+          currentAiTranscript = cleaned;
+        }
+        transcriptBox.classList.add('visible');
+        transcriptAiRow.style.display = 'block';
+        transcriptAiText.textContent = currentAiTranscript.trim();
+      }
+
+      function clearTranscripts() {
+        currentUserTranscript = '';
+        currentAiTranscript = '';
+        if (transcriptUserText) transcriptUserText.textContent = '';
+        if (transcriptAiText) transcriptAiText.textContent = '';
+        if (transcriptUserRow) transcriptUserRow.style.display = 'none';
+        if (transcriptAiRow) transcriptAiRow.style.display = 'none';
+        if (transcriptBox) transcriptBox.classList.remove('visible');
+      }
+
       // ============================================================
       // 5. Animated SVG Face Controller
       // ============================================================
