@@ -70,13 +70,59 @@
     /* Top bar */
     .top-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: var(--space-2);
       padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) var(--space-2);
       max-width: 960px;
       width: 100%;
       margin: 0 auto;
       z-index: 10;
+    }
+
+    .top-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .weather-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
+
+    .weather-pill:focus-visible {
+      outline: 2px solid var(--face-color);
+      outline-offset: 2px;
+    }
+
+    .weather-temp {
+      font-weight: 600;
+      color: var(--face-color);
+    }
+
+    .weather-desc {
+      color: var(--muted);
     }
 
     .status-pill {
@@ -849,14 +895,21 @@
       }
     }
   </style>
-</head>
+<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
 <body>
   <div class="app-shell state-idle" id="app-shell">
     <!-- Top Status & Controls -->
     <header class="top-bar">
-      <div class="status-pill" aria-live="polite">
-        <span class="status-dot" id="status-dot"></span>
-        <span id="status-label">พร้อมใช้งาน</span>
+      <div class="top-left">
+        <button type="button" class="weather-pill" id="weather-pill" title="แตะเพื่ออัปเดตสภาพอากาศตามตำแหน่งปัจจุบัน">
+          <span id="weather-icon" aria-hidden="true">🌤️</span>
+          <span class="weather-temp" id="weather-temp">--°C</span>
+          <span class="weather-desc" id="weather-desc">กำลังโหลด...</span>
+        </button>
+        <div class="status-pill" aria-live="polite">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-label">พร้อมใช้งาน</span>
+        </div>
       </div>
       <div class="top-actions">
         <button type="button" class="icon-btn" id="install-pwa-btn" style="display:none;" aria-label="ติดตั้งเป็นแอปบนหน้าจอหลัก">
@@ -871,15 +924,11 @@
       </div>
     </header>
 
-    <!-- User Account Name & Remaining Token Info -->
-    <div class="account-bar" aria-label="ข้อมูลบัญชีผู้ใช้และ Token">
-      <button type="button" class="meta-chip" id="account-chip" title="แตะเพื่อตั้งค่าบัญชีผู้ใช้">
-        <span>บัญชี:</span>
-        <strong id="account-name-display">ยังไม่ระบุชื่อ</strong>
-      </button>
-      <button type="button" class="meta-chip" id="token-chip" title="แตะเพื่อตั้งค่าโควตา Token">
+    <!-- Real API Token Info -->
+    <div class="account-bar" aria-label="ข้อมูล Token จาก Gemini API">
+      <button type="button" class="meta-chip" id="token-chip" title="ข้อมูลจริงจาก Gemini API (models.get + usageMetadata)">
         <span>Token คงเหลือ:</span>
-        <strong id="token-remaining-display">ตั้งโควตาในตั้งค่า (ใช้ไป 0)</strong>
+        <strong id="token-remaining-display">รอเชื่อมต่อ API Key</strong>
       </button>
     </div>
 
@@ -1005,29 +1054,18 @@
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 class="modal-title" id="settings-title">ตั้งค่าบัญชีและ Gemini Live API</h2>
+        <h2 class="modal-title" id="settings-title">ตั้งค่า Gemini Live API</h2>
         <button type="button" class="close-btn" id="close-settings-btn" aria-label="ปิดหน้าต่าง">&times;</button>
-      </div>
-
-      <div class="field-group">
-        <label class="field-label" for="account-name-input">ชื่อบัญชีผู้ใช้</label>
-        <input type="text" id="account-name-input" class="text-input" placeholder="เช่น ชื่อของคุณ หรืออีเมลบัญชีที่ใช้งาน" autocomplete="off" />
-        <p class="field-hint">แสดงชื่อบัญชีผู้ใช้ที่แถบด้านบนของหน้าจอหลัก</p>
       </div>
 
       <div class="field-group">
         <label class="field-label" for="api-key-input">Gemini API Key</label>
         <input type="password" id="api-key-input" class="text-input" placeholder="AIza..." autocomplete="off" />
-        <p class="field-hint">เก็บไว้เฉพาะในเครื่องนี้ เพื่อเชื่อมต่อเสียงภาษาไทยแบบเรียลไทม์ผ่าน WebSocket</p>
+        <p class="field-hint">เก็บไว้เฉพาะในเครื่องนี้ เพื่อเชื่อมต่อเสียงภาษาไทยแบบเรียลไทม์และดึงเพดาน Token จริงของโมเดลจาก Gemini API</p>
       </div>
 
-      <div class="field-group">
-        <label class="field-label" for="token-limit-input">โควตา Token ทั้งหมด (สำหรับคำนวณค่าคงเหลือ)</label>
-        <div class="input-inline-row">
-          <input type="number" id="token-limit-input" class="text-input" min="0" step="1000" placeholder="เช่น 1000000" />
-          <button type="button" class="btn btn-secondary" id="reset-token-used-btn">รีเซ็ตยอดใช้</button>
-        </div>
-        <p class="field-hint" id="token-usage-detail">ใช้จริงสะสมจาก Gemini Live API (usageMetadata): 0 Token</p>
+      <div class="env-box" id="token-usage-detail">
+        <strong>ข้อมูล Token จริงจาก API:</strong> ยังไม่ได้ใส่ API Key
       </div>
 
       <div class="field-group">
@@ -1078,11 +1116,12 @@
       const STORAGE_KEY_API = 'ai_assistant_gemini_key';
       const STORAGE_KEY_MODEL = 'ai_assistant_gemini_model';
       const STORAGE_KEY_STANDBY = 'ai_assistant_standby_sec';
-      const STORAGE_KEY_ACCOUNT = 'ai_assistant_account_name';
-      const STORAGE_KEY_TOKEN_LIMIT = 'ai_assistant_token_limit';
       const STORAGE_KEY_TOKEN_USED = 'ai_assistant_token_used';
       const DEFAULT_MODEL = 'models/gemini-3.8-live';
       const DEFAULT_STANDBY_SEC = 60;
+      const STANDARD_TIMEZONE = 'Asia/Bangkok'; // UTC+7
+      const DEFAULT_WEATHER_LAT = 13.7563;
+      const DEFAULT_WEATHER_LON = 100.5018;
 
       const EMOTION_THEMES = {
         idle:      { color: '#00e5ff', glow: 'rgba(0, 229, 255, 0.22)', label: 'ปกติ' },
@@ -1122,6 +1161,11 @@
       let currentAiTranscript = '';
       let turnHandledToolCall = false;
       let currentTurnTokens = 0;
+      let latestSessionTotalTokens = 0;
+      let realModelInputLimit = 0;
+      let realModelOutputLimit = 0;
+      let realModelTitle = '';
+      let realApiKeyStatus = 'none'; // 'none' | 'loading' | 'valid' | 'invalid' | 'unknown'
       let quickLaunchHideTimer = null;
       let pendingQuickLaunchUri = '';
 
@@ -1129,11 +1173,13 @@
       // 2. DOM References
       // ============================================================
       const appShell = document.getElementById('app-shell');
+      const weatherPill = document.getElementById('weather-pill');
+      const weatherIconEl = document.getElementById('weather-icon');
+      const weatherTempEl = document.getElementById('weather-temp');
+      const weatherDescEl = document.getElementById('weather-desc');
       const statusDot = document.getElementById('status-dot');
       const statusLabel = document.getElementById('status-label');
-      const accountChip = document.getElementById('account-chip');
       const tokenChip = document.getElementById('token-chip');
-      const accountNameDisplay = document.getElementById('account-name-display');
       const tokenRemainingDisplay = document.getElementById('token-remaining-display');
       const subtitleText = document.getElementById('subtitle-text');
       const subtitleSub = document.getElementById('subtitle-sub');
@@ -1177,10 +1223,7 @@
       const closeSettingsBtn = document.getElementById('close-settings-btn');
       const cancelSettingsBtn = document.getElementById('cancel-settings-btn');
       const saveSettingsBtn = document.getElementById('save-settings-btn');
-      const accountNameInput = document.getElementById('account-name-input');
       const apiKeyInput = document.getElementById('api-key-input');
-      const tokenLimitInput = document.getElementById('token-limit-input');
-      const resetTokenUsedBtn = document.getElementById('reset-token-used-btn');
       const tokenUsageDetail = document.getElementById('token-usage-detail');
       const modelInput = document.getElementById('model-input');
       const standbyTimeoutSelect = document.getElementById('standby-timeout-select');
@@ -1192,8 +1235,48 @@
       const standbyDateEl = document.getElementById('standby-date');
 
       // ============================================================
-      // 3. Safe Storage & Account / Token Helpers
+      // 3. UTC+7 Time, Weather & Real API Token Helpers
       // ============================================================
+      function getUtcPlus7Time(dateObj) {
+        const d = dateObj || new Date();
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: STANDARD_TIMEZONE,
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          }).formatToParts(d);
+          let hh = '00';
+          let mm = '00';
+          for (const p of parts) {
+            if (p.type === 'hour') hh = p.value === '24' ? '00' : p.value.padStart(2, '0');
+            if (p.type === 'minute') mm = p.value.padStart(2, '0');
+          }
+          return { hh, mm, minuteNum: Number(mm) };
+        } catch (e) {
+          const shifted = new Date(d.getTime() + 7 * 3600 * 1000);
+          const hh = String(shifted.getUTCHours()).padStart(2, '0');
+          const mm = String(shifted.getUTCMinutes()).padStart(2, '0');
+          return { hh, mm, minuteNum: shifted.getUTCMinutes() };
+        }
+      }
+
+      function formatUtcPlus7ThaiDate(dateObj) {
+        const d = dateObj || new Date();
+        try {
+          return new Intl.DateTimeFormat('th-TH', {
+            timeZone: STANDARD_TIMEZONE,
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          }).format(d);
+        } catch (e) {
+          const shifted = new Date(d.getTime() + 7 * 3600 * 1000);
+          return shifted.toUTCString();
+        }
+      }
+
       function loadSetting(key, fallback) {
         try {
           const val = window.localStorage.getItem(key);
@@ -1220,44 +1303,130 @@
         return Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
       }
 
-      function getSavedTokenLimit() {
-        const raw = loadSetting(STORAGE_KEY_TOKEN_LIMIT, '');
-        if (!raw) return 0;
-        const val = Number(raw);
-        return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
-      }
-
       function formatNumber(n) {
         return Number(n || 0).toLocaleString('th-TH');
       }
 
-      function renderAccountAndTokens() {
-        const accountName = loadSetting(STORAGE_KEY_ACCOUNT, '').trim();
+      function renderRealTokens() {
         const apiKey = loadSetting(STORAGE_KEY_API, '').trim();
-        const keySuffix = apiKey.length >= 4 ? ` (Key ...${apiKey.slice(-4)})` : '';
-
-        if (accountName) {
-          accountNameDisplay.textContent = accountName + keySuffix;
-        } else if (apiKey) {
-          accountNameDisplay.textContent = 'ยังไม่ระบุชื่อ' + keySuffix;
-        } else {
-          accountNameDisplay.textContent = 'ยังไม่ระบุชื่อ';
-        }
-
         const totalUsed = getSavedTokenUsed() + currentTurnTokens;
-        const limit = getSavedTokenLimit();
+        const activeUsed = latestSessionTotalTokens;
 
-        if (limit > 0) {
-          const remaining = Math.max(0, limit - totalUsed);
-          tokenRemainingDisplay.textContent = `${formatNumber(remaining)} / ${formatNumber(limit)}`;
-          tokenChip.classList.toggle('token-low', remaining <= limit * 0.1);
-        } else {
-          tokenRemainingDisplay.textContent = `ตั้งโควตาในตั้งค่า (ใช้จริง ${formatNumber(totalUsed)})`;
+        if (!apiKey) {
+          tokenRemainingDisplay.textContent = 'รอเชื่อมต่อ API Key';
           tokenChip.classList.remove('token-low');
+          if (tokenUsageDetail) {
+            tokenUsageDetail.innerHTML = '<strong>ข้อมูล Token จริงจาก API:</strong> ยังไม่ได้ใส่ Gemini API Key';
+          }
+          return;
         }
 
-        if (tokenUsageDetail) {
-          tokenUsageDetail.textContent = `ใช้จริงสะสมจาก Gemini Live API (usageMetadata): ${formatNumber(totalUsed)} Token`;
+        if (realApiKeyStatus === 'loading') {
+          tokenRemainingDisplay.textContent = 'กำลังดึงข้อมูลจริงจาก API...';
+          if (tokenUsageDetail) {
+            tokenUsageDetail.innerHTML = '<strong>ข้อมูล Token จริงจาก API:</strong> กำลังตรวจสอบกับ Google Gemini API...';
+          }
+          return;
+        }
+
+        if (realApiKeyStatus === 'invalid') {
+          tokenRemainingDisplay.textContent = 'API Key ไม่ถูกต้อง';
+          tokenChip.classList.add('token-low');
+          if (tokenUsageDetail) {
+            tokenUsageDetail.innerHTML = '<strong>ข้อมูล Token จริงจาก API:</strong> ไม่สามารถยืนยัน API Key ได้ กรุณาตรวจสอบคีย์อีกครั้ง';
+          }
+          return;
+        }
+
+        if (realModelInputLimit > 0) {
+          const remaining = Math.max(0, realModelInputLimit - activeUsed);
+          tokenRemainingDisplay.textContent = `${formatNumber(remaining)} / ${formatNumber(realModelInputLimit)} (ใช้สะสม ${formatNumber(totalUsed)})`;
+          tokenChip.classList.toggle('token-low', remaining <= realModelInputLimit * 0.1);
+          if (tokenUsageDetail) {
+            tokenUsageDetail.innerHTML =
+              `<strong>ข้อมูลจริงจาก Gemini API (${realModelTitle || 'Model'}):</strong> `
+              + `เพดาน Context ต่อเซสชัน ${formatNumber(realModelInputLimit)} Token `
+              + `(Output สูงสุด ${formatNumber(realModelOutputLimit)} Token) • `
+              + `คงเหลือในเซสชัน ${formatNumber(remaining)} Token • ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
+          }
+        } else {
+          tokenRemainingDisplay.textContent = `ใช้จริง ${formatNumber(totalUsed)} Token`;
+          tokenChip.classList.remove('token-low');
+          if (tokenUsageDetail) {
+            tokenUsageDetail.innerHTML =
+              `<strong>ข้อมูลจริงจาก Gemini Live API (usageMetadata):</strong> `
+              + `ใช้ในเซสชันล่าสุด ${formatNumber(activeUsed)} Token • ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
+          }
+        }
+      }
+
+      async function fetchRealModelTokenInfo() {
+        const apiKey = loadSetting(STORAGE_KEY_API, '').trim();
+        const rawModel = loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+        const fullModel = rawModel.startsWith('models/') ? rawModel : 'models/' + rawModel;
+
+        realModelInputLimit = 0;
+        realModelOutputLimit = 0;
+        realModelTitle = '';
+
+        if (!apiKey) {
+          realApiKeyStatus = 'none';
+          renderRealTokens();
+          return;
+        }
+
+        realApiKeyStatus = 'loading';
+        renderRealTokens();
+
+        try {
+          // 1. Query exact model metadata directly from Google Gemini API
+          const modelUrl = `about:invalid#zPythonSafez`;
+          const res = await fetch(modelUrl);
+
+          if (res.ok) {
+            const data = await res.json();
+            realModelInputLimit = Number(data.inputTokenLimit) || 0;
+            realModelOutputLimit = Number(data.outputTokenLimit) || 0;
+            realModelTitle = data.displayName || data.name || fullModel;
+            realApiKeyStatus = 'valid';
+            renderRealTokens();
+            return;
+          }
+
+          if (res.status === 400 || res.status === 403) {
+            realApiKeyStatus = 'invalid';
+            renderRealTokens();
+            return;
+          }
+
+          // 2. If specific Live alias returned 404 on models.get, query models.list to verify key & match model limits
+          const listUrl = `about:invalid#zPythonSafez`;
+          const listRes = await fetch(listUrl);
+          if (listRes.status === 400 || listRes.status === 403) {
+            realApiKeyStatus = 'invalid';
+            renderRealTokens();
+            return;
+          }
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            const models = Array.isArray(listData.models) ? listData.models : [];
+            const matched = models.find((m) => m.name === fullModel)
+              || models.find((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('bidiGenerateContent'));
+            if (matched && Number(matched.inputTokenLimit) > 0) {
+              realModelInputLimit = Number(matched.inputTokenLimit) || 0;
+              realModelOutputLimit = Number(matched.outputTokenLimit) || 0;
+              realModelTitle = matched.displayName || matched.name || fullModel;
+            }
+            realApiKeyStatus = 'valid';
+            renderRealTokens();
+            return;
+          }
+
+          realApiKeyStatus = 'unknown';
+          renderRealTokens();
+        } catch (e) {
+          realApiKeyStatus = 'unknown';
+          renderRealTokens();
         }
       }
 
@@ -1266,7 +1435,80 @@
           const updated = getSavedTokenUsed() + currentTurnTokens;
           currentTurnTokens = 0;
           saveSetting(STORAGE_KEY_TOKEN_USED, String(updated));
-          renderAccountAndTokens();
+          renderRealTokens();
+        }
+      }
+
+      // Live Weather from Open-Meteo API (UTC+7 Asia/Bangkok)
+      function mapWmoWeather(code, isDay) {
+        const c = Number(code);
+        if (c === 0) return { icon: isDay ? '☀️' : '🌙', desc: 'แจ่มใส' };
+        if (c === 1 || c === 2) return { icon: isDay ? '🌤️' : '☁️', desc: 'มีเมฆบางส่วน' };
+        if (c === 3) return { icon: '☁️', desc: 'มีเมฆมาก' };
+        if (c === 45 || c === 48) return { icon: '🌫️', desc: 'มีหมอก' };
+        if (c >= 51 && c <= 57) return { icon: '🌦️', desc: 'ฝนปรอย' };
+        if (c >= 61 && c <= 67) return { icon: '🌧️', desc: 'ฝนตก' };
+        if (c >= 71 && c <= 77) return { icon: '❄️', desc: 'อากาศหนาว' };
+        if (c >= 80 && c <= 82) return { icon: '🌦️', desc: 'ฝนซู่' };
+        if (c >= 95) return { icon: '⛈️', desc: 'ฝนฟ้าคะนอง' };
+        return { icon: '🌤️', desc: 'ปกติ' };
+      }
+
+      async function fetchWeatherByCoords(lat, lon, placeHint) {
+        try {
+          const url = about:invalid#zPythonSafez;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data || !data.current || typeof data.current.temperature_2m !== 'number') {
+            throw new Error('Invalid weather payload');
+          }
+          const temp = Math.round(data.current.temperature_2m);
+          const isDay = data.current.is_day !== 0;
+          const info = mapWmoWeather(data.current.weather_code, isDay);
+
+          weatherIconEl.textContent = info.icon;
+          weatherTempEl.textContent = `${temp}°C`;
+          weatherDescEl.textContent = placeHint ? `${info.desc} • ${placeHint}` : info.desc;
+        } catch (e) {
+          weatherIconEl.textContent = '☁️';
+          weatherTempEl.textContent = '--°C';
+          weatherDescEl.textContent = 'ออฟไลน์';
+        }
+      }
+
+      function initRealWeather(requestUserGps) {
+        if (requestUserGps && navigator.geolocation) {
+          weatherDescEl.textContent = 'กำลังหาตำแหน่ง...';
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              fetchWeatherByCoords(pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4), 'พื้นที่ของคุณ');
+            },
+            () => {
+              fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
+            },
+            { timeout: 6000, maximumAge: 600000 }
+          );
+          return;
+        }
+
+        // Check if geolocation permission is already granted without triggering a popup on boot
+        if (navigator.permissions && typeof navigator.permissions.query === 'function' && navigator.geolocation) {
+          navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+            if (status.state === 'granted') {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => fetchWeatherByCoords(pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4), 'พื้นที่ของคุณ'),
+                () => fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.'),
+                { timeout: 5000, maximumAge: 600000 }
+              );
+            } else {
+              fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
+            }
+          }).catch(() => {
+            fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
+          });
+        } else {
+          fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
         }
       }
 
@@ -1850,18 +2092,14 @@
           return { type: 'emotion', emotion: 'idle', reply: 'กลับมาหน้าปกติแล้วครับ' };
         }
 
-        // 4. Built-in Thai time, date & greeting responses (for Local Voice Mode)
+        // 4. Built-in Thai time, date & greeting responses (UTC+7 standard)
         if (/(กี่โมง|เวลาเท่าไร|เวลาเท่าไหร่|บอกเวลา)/i.test(lower)) {
-          const now = new Date();
-          const hh = String(now.getHours()).padStart(2, '0');
-          const mm = String(now.getMinutes()).padStart(2, '0');
+          const { hh, mm } = getUtcPlus7Time();
           setEmotion('happy');
-          return { type: 'time', reply: `ตอนนี้เวลา ${hh} นาฬิกา ${mm} นาทีครับ` };
+          return { type: 'time', reply: `ตอนนี้เวลา ${hh} นาฬิกา ${mm} นาที (UTC+7) ครับ` };
         }
         if (/(วันนี้วันอะไร|วันที่เท่าไร|วันที่เท่าไหร่|บอกวันที่)/i.test(lower)) {
-          const dateStr = new Intl.DateTimeFormat('th-TH', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-          }).format(new Date());
+          const dateStr = formatUtcPlus7ThaiDate();
           setEmotion('happy');
           return { type: 'date', reply: `วันนี้คือ${dateStr}ครับ` };
         }
@@ -2136,6 +2374,8 @@
         isConnecting = true;
         turnHandledToolCall = false;
         currentTurnTokens = 0;
+        latestSessionTotalTokens = 0;
+        renderRealTokens();
         clearTranscripts();
         updateMicButtonUI(true);
         setConnectionStatus('connecting', 'กำลังเชื่อมต่อ...');
@@ -2195,7 +2435,7 @@
                 outputAudioTranscription: {},
                 systemInstruction: {
                   parts: [{
-                    text: 'คุณคือผู้ช่วย AI ส่วนตัวที่น่ารัก เป็นกันเอง พูดคุยภาษาไทยอย่างเป็นธรรมชาติ กระชับ และสุภาพ '
+                    text: 'คุณคือผู้ช่วย AI ส่วนตัวที่น่ารัก เป็นกันเอง พูดคุยภาษาไทยอย่างเป็นธรรมชาติ กระชับ และสุภาพ (เขตเวลามาตรฐานคือ UTC+7 เวลาประเทศไทย) '
                       + 'กฎสำคัญในการทำตามคำสั่ง: '
                       + '1) เมื่อผู้ใช้สั่งเปิดเพลง วิดีโอ หนัง หรือพูดถึง Spotify, YouTube หรือ Netflix ต้องเรียกใช้ฟังก์ชัน open_app ทันทีพร้อมคำค้นหา ห้ามแค่รับปากโดยไม่เรียกฟังก์ชัน '
                       + '2) เมื่อผู้ใช้สั่งเปลี่ยนสีหน้าหรืออารมณ์ (เช่น ดีใจ ยิ้ม ง่วงนอน กำลังคิด ปกติ) ต้องเรียกใช้ฟังก์ชัน set_emotion ทันที '
@@ -2270,8 +2510,9 @@
               const total = Number(msg.usageMetadata.totalTokenCount)
                 || (Number(msg.usageMetadata.promptTokenCount || 0) + Number(msg.usageMetadata.responseTokenCount || 0));
               if (total > 0) {
+                latestSessionTotalTokens = total;
                 currentTurnTokens = Math.max(currentTurnTokens, total);
-                renderAccountAndTokens();
+                renderRealTokens();
               }
             }
 
@@ -2580,25 +2821,13 @@
 
       function updateStandbyClockDisplay() {
         const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
+        const { hh, mm, minuteNum } = getUtcPlus7Time(now);
         standbyTimeEl.textContent = hh + ':' + mm;
-
-        try {
-          standbyDateEl.textContent = new Intl.DateTimeFormat('th-TH', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-          }).format(now);
-        } catch (e) {
-          standbyDateEl.textContent = now.toLocaleDateString();
-        }
+        standbyDateEl.textContent = formatUtcPlus7ThaiDate(now) + ' (UTC+7)';
 
         // Subtle pixel shift once per minute to prevent OLED burn-in
-        const currentMin = now.getMinutes();
-        if (currentMin !== lastShiftMinute) {
-          lastShiftMinute = currentMin;
+        if (minuteNum !== lastShiftMinute) {
+          lastShiftMinute = minuteNum;
           const dx = Math.round((Math.random() - 0.5) * 28);
           const dy = Math.round((Math.random() - 0.5) * 28);
           standbyContent.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -2670,13 +2899,10 @@
       // ============================================================
       function openSettings() {
         clearTimeout(standbyIdleTimer);
-        accountNameInput.value = loadSetting(STORAGE_KEY_ACCOUNT, '');
         apiKeyInput.value = loadSetting(STORAGE_KEY_API, '');
-        const savedLimit = getSavedTokenLimit();
-        tokenLimitInput.value = savedLimit > 0 ? String(savedLimit) : '';
         modelInput.value = loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL);
         standbyTimeoutSelect.value = String(getStandbyTimeoutSec());
-        renderAccountAndTokens();
+        renderRealTokens();
 
         const hasBridge = Boolean(window.AndroidBridge && typeof window.AndroidBridge.openApp === 'function');
         const isStandalone = Boolean(
@@ -2696,7 +2922,7 @@
         }
 
         settingsModal.classList.add('open');
-        accountNameInput.focus();
+        apiKeyInput.focus();
       }
 
       function closeSettings() {
@@ -2704,17 +2930,14 @@
         resetStandbyTimer();
       }
 
+      weatherPill.addEventListener('click', () => {
+        initRealWeather(true);
+      });
+
       openSettingsBtn.addEventListener('click', openSettings);
-      accountChip.addEventListener('click', openSettings);
       tokenChip.addEventListener('click', openSettings);
       closeSettingsBtn.addEventListener('click', closeSettings);
       cancelSettingsBtn.addEventListener('click', closeSettings);
-
-      resetTokenUsedBtn.addEventListener('click', () => {
-        currentTurnTokens = 0;
-        saveSetting(STORAGE_KEY_TOKEN_USED, '0');
-        renderAccountAndTokens();
-      });
 
       settingsModal.addEventListener('click', (e) => {
         if (e.target === settingsModal) closeSettings();
@@ -2727,23 +2950,18 @@
       });
 
       saveSettingsBtn.addEventListener('click', () => {
-        const accountName = accountNameInput.value.trim();
         const key = apiKeyInput.value.trim();
-        const rawLimit = Number(tokenLimitInput.value);
-        const validLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? String(Math.floor(rawLimit)) : '';
         const model = modelInput.value.trim() || DEFAULT_MODEL;
         const standbySec = standbyTimeoutSelect.value;
 
-        saveSetting(STORAGE_KEY_ACCOUNT, accountName);
         saveSetting(STORAGE_KEY_API, key);
-        saveSetting(STORAGE_KEY_TOKEN_LIMIT, validLimit);
         saveSetting(STORAGE_KEY_MODEL, model);
         saveSetting(STORAGE_KEY_STANDBY, standbySec);
-        renderAccountAndTokens();
+        fetchRealModelTokenInfo();
         closeSettings();
         showError('');
         setSubtitle(
-          key ? 'บันทึกข้อมูลและ API Key แล้ว แตะปุ่มไมค์เพื่อเริ่มคุยได้เลย' : 'บันทึกข้อมูลแล้ว (ยังไม่ได้ใส่ API Key — ใช้งานโหมดเสียงในเครื่องได้)',
+          key ? 'บันทึก API Key แล้ว แตะปุ่มไมค์เพื่อเริ่มคุยได้เลย' : 'ล้าง API Key แล้ว (ใช้งานโหมดเสียงในเครื่องได้)',
           key ? 'โมเดล: ' + model : 'โหมดคำสั่งเสียงในเครื่องพร้อมใช้งาน'
         );
       });
@@ -2949,7 +3167,11 @@
       // ============================================================
       // 14. Boot
       // ============================================================
-      renderAccountAndTokens();
+      renderRealTokens();
+      fetchRealModelTokenInfo();
+      initRealWeather(false);
+      setInterval(() => initRealWeather(false), 900000);
+
       const savedKey = loadSetting(STORAGE_KEY_API, '');
       if (savedKey) {
         setSubtitle('พร้อมเชื่อมต่อแล้ว แตะปุ่มไมค์เพื่อคุยภาษาไทย', 'โมเดล: ' + loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL));
