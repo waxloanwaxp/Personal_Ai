@@ -1504,6 +1504,12 @@
       // ============================================================
       // 8. Thai Voice Command Matcher & Local Voice Mode (No API Key)
       // ============================================================
+      let isLocalSpeaking = false;
+      let localPendingInterim = '';
+      let localHandledCurrentUtterance = false;
+      let localCommitTimer = null;
+      let localRestartTimer = null;
+
       function matchAndExecuteThaiCommand(rawText) {
         const text = String(rawText || '').trim();
         if (!text) return null;
@@ -1526,7 +1532,7 @@
 
         // 2. Open Spotify / YouTube / Netflix
         const appMatchers = [
-          { app: 'spotify', regex: /(spotify|สปอติฟาย|สปอตติฟาย|สปอตทิฟาย|เปิดเพลง)/i },
+          { app: 'spotify', regex: /(spotify|สปอติฟาย|สปอตติฟาย|สปอตทิฟาย|สปอตตีฟาย|เปิดเพลง|ฟังเพลง)/i },
           { app: 'youtube', regex: /(youtube|ยูทูบ|ยูทูป|เปิดคลิป|เปิดวิดีโอ)/i },
           { app: 'netflix', regex: /(netflix|เน็ตฟลิกซ์|เนตฟลิก|เน็ตฟลิก|เปิดหนัง|เปิดซีรีส์|เปิดซีรี่ส์)/i }
         ];
@@ -1534,7 +1540,7 @@
         for (const item of appMatchers) {
           if (item.regex.test(lower)) {
             let query = text
-              .replace(/(ช่วย|กรุณา|ลอง|ให้หน่อย|หน่อย|ครับ|ค่ะ|นะ|เปิดแอป|เปิดแอพ|เปิดเพลง|เปิดคลิป|เปิดวิดีโอ|เปิดหนัง|เปิดซีรีส์|เปิดซีรี่ส์|เปิด|ฟังเพลง|ฟัง|ดู|ค้นหา|หา|ใน|บน|ที่|ทาง|spotify|youtube|netflix|สปอติฟาย|สปอตติฟาย|สปอตทิฟาย|ยูทูบ|ยูทูป|เน็ตฟลิกซ์|เนตฟลิก|เน็ตฟลิก)/gi, ' ')
+              .replace(/(ช่วย|กรุณา|ลอง|ให้หน่อย|หน่อย|ครับ|ค่ะ|นะ|เปิดแอป|เปิดแอพ|เปิดเพลง|เปิดคลิป|เปิดวิดีโอ|เปิดหนัง|เปิดซีรีส์|เปิดซีรี่ส์|เปิด|ฟังเพลง|ฟัง|ดู|ค้นหา|หา|ใน|บน|ที่|ทาง|spotify|youtube|netflix|สปอติฟาย|สปอตติฟาย|สปอตทิฟาย|สปอตตีฟาย|ยูทูบ|ยูทูป|เน็ตฟลิกซ์|เนตฟลิก|เน็ตฟลิก)/gi, ' ')
               .replace(/\s+/g, ' ')
               .trim();
             const label = APP_LABELS[item.app];
@@ -1564,30 +1570,105 @@
           return { type: 'emotion', emotion: 'idle', reply: 'กลับมาหน้าปกติแล้วครับ' };
         }
 
+        // 4. Built-in Thai time, date & greeting responses (for Local Voice Mode)
+        if (/(กี่โมง|เวลาเท่าไร|เวลาเท่าไหร่|บอกเวลา)/i.test(lower)) {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          setEmotion('happy');
+          return { type: 'time', reply: `ตอนนี้เวลา ${hh} นาฬิกา ${mm} นาทีครับ` };
+        }
+        if (/(วันนี้วันอะไร|วันที่เท่าไร|วันที่เท่าไหร่|บอกวันที่)/i.test(lower)) {
+          const dateStr = new Intl.DateTimeFormat('th-TH', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          }).format(new Date());
+          setEmotion('happy');
+          return { type: 'date', reply: `วันนี้คือ${dateStr}ครับ` };
+        }
+        if (/(สวัสดี|หวัดดี|ฮัลโหล|เฮลโล|ทักทาย)/i.test(lower)) {
+          setEmotion('happy');
+          return { type: 'greeting', reply: 'สวัสดีครับ! ผมได้ยินชัดเจนเลย ลองสั่งเปิดเพลง เปลี่ยนหน้าดีใจ หรือถามเวลาได้เลยครับ' };
+        }
+        if (/(ชื่ออะไร|คุณคือใคร|นายชื่ออะไร)/i.test(lower)) {
+          setEmotion('happy');
+          return { type: 'about', reply: 'ผมคือผู้ช่วย AI ส่วนตัวของคุณครับ พร้อมช่วยสั่งเปิดเพลงและคุยเป็นเพื่อนเลย' };
+        }
+        if (/(ขอบคุณ|ขอบใจ|เก่งมาก|เยี่ยม)/i.test(lower)) {
+          setEmotion('happy');
+          return { type: 'thanks', reply: 'ยินดีมากครับ มีอะไรให้ช่วยเรียกได้เสมอเลย!' };
+        }
+
         return null;
       }
 
+      function scheduleLocalRecRestart() {
+        clearTimeout(localRestartTimer);
+        if (!isLocalVoice || isLocalSpeaking || !speechRec) return;
+        localRestartTimer = setTimeout(() => {
+          if (!isLocalVoice || isLocalSpeaking || !speechRec) return;
+          try {
+            localPendingInterim = '';
+            localHandledCurrentUtterance = false;
+            speechRec.start();
+          } catch (e) {
+            // Ignore InvalidStateError if already started
+          }
+        }, 250);
+      }
+
+      function handleLocalSpokenText(rawText) {
+        const spoken = String(rawText || '').trim();
+        if (!spoken || localHandledCurrentUtterance) return;
+        localHandledCurrentUtterance = true;
+        localPendingInterim = '';
+        clearTimeout(localCommitTimer);
+
+        currentUserTranscript = spoken;
+        setUserTranscript(spoken, false);
+        updateMicMeter(0.12);
+
+        const matched = matchAndExecuteThaiCommand(spoken);
+        if (matched) {
+          speakLocalThaiReply(matched.reply, matched.run);
+        } else {
+          setEmotion('thinking');
+          speakLocalThaiReply(
+            `ได้ยินว่า "${spoken}" ครับ (ตอนนี้อยู่โหมดคำสั่งในเครื่อง ลองพูดว่า "สวัสดี", "กี่โมงแล้ว", "ทำหน้าดีใจ", "เปิด Spotify" หรือ "พักจอ" — หากอยากคุยตอบโต้ทุกเรื่องให้ใส่ Gemini API Key ที่ปุ่ม ตั้งค่า API ครับ)`
+          );
+        }
+      }
+
       function speakLocalThaiReply(text, onDone) {
+        isLocalSpeaking = true;
+        clearTimeout(localRestartTimer);
+        if (speechRec) {
+          try { speechRec.stop(); } catch (e) {}
+        }
+
         setAiTranscript(text, false);
         setSubtitle(text, 'AI กำลังตอบกลับ');
         setSpeechIndicator('ai-speaking', 'AI กำลังพูด...');
         isDemoSpeaking = true;
-        const estDuration = Math.max(1600, Math.min(6000, text.length * 75));
+        const estDuration = Math.max(1800, Math.min(6500, text.length * 70));
         demoSpeakEndTime = performance.now() + estDuration;
 
         let finished = false;
         const finish = () => {
           if (finished) return;
           finished = true;
+          isLocalSpeaking = false;
           isDemoSpeaking = false;
           targetMouthVol = 0;
+          if (typeof onDone === 'function') {
+            onDone();
+          }
           if (isLocalVoice) {
             setSpeechIndicator('listening', 'กำลังฟัง...');
             if (currentEmotion !== 'happy' && currentEmotion !== 'sleepy' && currentEmotion !== 'thinking') {
               setEmotion('listening');
             }
+            scheduleLocalRecRestart();
           }
-          if (typeof onDone === 'function') onDone();
         };
 
         try {
@@ -1622,37 +1703,44 @@
         clearTranscripts();
 
         isLocalVoice = true;
+        isLocalSpeaking = false;
+        localPendingInterim = '';
+        localHandledCurrentUtterance = false;
         updateMicButtonUI(true);
-        setConnectionStatus('connected', 'รับเสียงภาษาไทย');
+        setConnectionStatus('connected', 'โหมดในเครื่อง (ไม่มี API Key)');
         setEmotion('listening');
         setSpeechIndicator('listening', 'กำลังฟัง...');
-        setSubtitle('กำลังฟังอยู่ครับ พูดคำสั่งภาษาไทยได้เลย', 'ลองพูดว่า "เปิด Spotify เพลงชิลๆ", "ทำหน้าดีใจ" หรือ "พักจอ"');
+        setSubtitle('กำลังฟังอยู่ครับ พูดคำสั่งภาษาไทยแล้วหยุดรอ 1 วินาที', 'ลองพูดว่า "สวัสดี", "กี่โมงแล้ว", "ทำหน้าดีใจ", "เปิด Spotify" หรือ "พักจอ"');
 
         try {
           speechRec = new SpeechRecClass();
           speechRec.lang = 'th-TH';
-          speechRec.continuous = true;
+          // Single-utterance mode finalizes promptly on Chrome/Android instead of getting stuck in interim
+          speechRec.continuous = false;
           speechRec.interimResults = true;
+          speechRec.maxAlternatives = 1;
 
           speechRec.onstart = () => {
-            if (!isLocalVoice) return;
+            if (!isLocalVoice || isLocalSpeaking) return;
+            localPendingInterim = '';
+            localHandledCurrentUtterance = false;
             setSpeechIndicator('listening', 'กำลังฟัง...');
             updateMicMeter(0.18);
           };
 
           speechRec.onspeechstart = () => {
-            if (!isLocalVoice) return;
+            if (!isLocalVoice || isLocalSpeaking) return;
             setSpeechIndicator('user-speaking', 'คุณกำลังพูด...');
             updateMicMeter(0.75);
           };
 
           speechRec.onspeechend = () => {
-            if (!isLocalVoice) return;
+            if (!isLocalVoice || isLocalSpeaking) return;
             updateMicMeter(0.1);
           };
 
           speechRec.onresult = (event) => {
-            if (!isLocalVoice) return;
+            if (!isLocalVoice || isLocalSpeaking) return;
             let interimText = '';
             let finalText = '';
             for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -1665,25 +1753,22 @@
             }
 
             if (interimText.trim()) {
+              localPendingInterim = interimText.trim();
               setSpeechIndicator('user-speaking', 'คุณกำลังพูด...');
-              setUserTranscript(interimText, true);
+              setUserTranscript(localPendingInterim, true);
               updateMicMeter(0.65 + Math.random() * 0.3);
+
+              // Auto-commit if browser pauses in interim without firing isFinal
+              clearTimeout(localCommitTimer);
+              localCommitTimer = setTimeout(() => {
+                if (isLocalVoice && !isLocalSpeaking && !localHandledCurrentUtterance && localPendingInterim) {
+                  handleLocalSpokenText(localPendingInterim);
+                }
+              }, 1400);
             }
 
             if (finalText.trim()) {
-              const spoken = finalText.trim();
-              currentUserTranscript = spoken;
-              setUserTranscript(spoken, false);
-              updateMicMeter(0.15);
-
-              const matched = matchAndExecuteThaiCommand(spoken);
-              if (matched) {
-                speakLocalThaiReply(matched.reply, matched.run);
-              } else {
-                speakLocalThaiReply(
-                  `ได้ยินว่า "${spoken}" ครับ ตอนนี้อยู่ในโหมดคำสั่งในเครื่อง หากต้องการคุยโต้ตอบอัจฉริยะให้ใส่ Gemini API Key ในตั้งค่า API ครับ`
-                );
-              }
+              handleLocalSpokenText(finalText.trim());
             }
           };
 
@@ -1702,13 +1787,14 @@
           };
 
           speechRec.onend = () => {
-            // Auto-restart continuous listening while user hasn't pressed stop
-            if (isLocalVoice) {
-              try {
-                speechRec.start();
-              } catch (e) {
-                stopLocalVoiceSession();
-              }
+            if (!isLocalVoice) return;
+            // If recognition ended with captured interim text before isFinal, process it instead of dropping it
+            if (!isLocalSpeaking && !localHandledCurrentUtterance && localPendingInterim) {
+              handleLocalSpokenText(localPendingInterim);
+              return;
+            }
+            if (!isLocalSpeaking) {
+              scheduleLocalRecRestart();
             }
           };
 
@@ -1721,6 +1807,11 @@
 
       function stopLocalVoiceSession() {
         isLocalVoice = false;
+        isLocalSpeaking = false;
+        localPendingInterim = '';
+        localHandledCurrentUtterance = false;
+        clearTimeout(localCommitTimer);
+        clearTimeout(localRestartTimer);
         stopDemoSpeech();
         if (speechRec) {
           try {
@@ -1906,7 +1997,7 @@
               isConnecting = false;
               isLive = true;
               updateMicButtonUI(true);
-              setConnectionStatus('connected', 'เชื่อมต่อแล้ว');
+              setConnectionStatus('connected', 'เชื่อมต่อ Gemini Live');
               setSpeechIndicator('listening', 'กำลังฟัง...');
               setEmotion('listening');
               setSubtitle('กำลังฟังอยู่ครับ พูดภาษาไทยได้เลย', 'ลองพูดว่า "เปิดเพลงชิลๆ ใน Spotify" หรือ "ทำหน้าดีใจ"');
@@ -2078,10 +2169,10 @@
 
           ws.send(JSON.stringify({
             realtimeInput: {
-              mediaChunks: [{
+              audio: {
                 mimeType: 'audio/pcm;rate=16000',
                 data: base64Audio
-              }]
+              }
             }
           }));
         };
