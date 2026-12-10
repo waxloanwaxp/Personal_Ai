@@ -158,7 +158,8 @@
     .icon-btn:focus-visible,
     .mic-btn:focus-visible,
     .chip-btn:focus-visible,
-    .btn:focus-visible {
+    .btn:focus-visible,
+    .quick-launch-btn:focus-visible {
       outline: 2px solid var(--face-color);
       outline-offset: 2px;
     }
@@ -167,6 +168,49 @@
       background: rgba(255, 255, 255, 0.16);
       border-color: var(--face-color);
       color: var(--face-color);
+    }
+
+    /* Account Name & Remaining Token Bar */
+    .account-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: 0 var(--space-4);
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      z-index: 10;
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .meta-chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--border-strong);
+    }
+
+    .meta-chip strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .meta-chip.token-low strong {
+      color: var(--danger);
     }
 
     /* Center face stage */
@@ -183,7 +227,7 @@
 
     .face-wrapper {
       width: min(88vw, 460px);
-      max-height: 46vh;
+      max-height: 44vh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -268,7 +312,7 @@
 
     /* Subtitle / live message */
     .subtitle-area {
-      margin-top: var(--space-4);
+      margin-top: var(--space-3);
       max-width: 520px;
       width: 100%;
       text-align: center;
@@ -412,6 +456,38 @@
 
     .transcript-text-ai {
       color: #d8f8ff;
+    }
+
+    /* Quick Launch Deep Link Button (PWA fallback when browser blocks auto-redirect) */
+    .quick-launch-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--face-color);
+      background: rgba(0, 229, 255, 0.15);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 22px var(--face-glow);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .quick-launch-btn.visible {
+      display: inline-flex;
+    }
+
+    .quick-launch-btn:hover {
+      background: rgba(0, 229, 255, 0.26);
+    }
+
+    .quick-launch-btn:active {
+      transform: scale(0.96);
     }
 
     .error-banner {
@@ -647,6 +723,12 @@
       color: var(--ink);
     }
 
+    .input-inline-row {
+      display: flex;
+      gap: var(--space-2);
+      align-items: center;
+    }
+
     .env-box {
       padding: 10px 12px;
       border-radius: var(--radius-sm);
@@ -676,6 +758,7 @@
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       cursor: pointer;
+      white-space: nowrap;
       transition: opacity 0.18s ease, background 0.18s ease;
     }
 
@@ -758,6 +841,9 @@
       .top-bar {
         padding: var(--space-6) var(--space-6) var(--space-2);
       }
+      .account-bar {
+        padding: 0 var(--space-6);
+      }
       .subtitle-text {
         font-size: 18px;
       }
@@ -784,6 +870,18 @@
         </button>
       </div>
     </header>
+
+    <!-- User Account Name & Remaining Token Info -->
+    <div class="account-bar" aria-label="ข้อมูลบัญชีผู้ใช้และ Token">
+      <button type="button" class="meta-chip" id="account-chip" title="แตะเพื่อตั้งค่าบัญชีผู้ใช้">
+        <span>บัญชี:</span>
+        <strong id="account-name-display">ยังไม่ระบุชื่อ</strong>
+      </button>
+      <button type="button" class="meta-chip" id="token-chip" title="แตะเพื่อตั้งค่าโควตา Token">
+        <span>Token คงเหลือ:</span>
+        <strong id="token-remaining-display">ตั้งโควตาในตั้งค่า (ใช้ไป 0)</strong>
+      </button>
+    </div>
 
     <!-- Animated SVG Face -->
     <main class="face-stage" id="face-stage" title="แตะเพื่อเริ่มหรือหยุดคุย">
@@ -860,6 +958,7 @@
         </div>
         <p class="subtitle-text" id="subtitle-text">สวัสดีครับ แตะปุ่มไมค์เพื่อคุยกันได้เลย</p>
         <p class="subtitle-sub" id="subtitle-sub">โหมดสั่งงานเสียงภาษาไทยพร้อมใช้งาน • ใส่ Gemini API Key เพื่อคุยเสียงจริงแบบเรียลไทม์</p>
+        <button type="button" class="quick-launch-btn" id="quick-launch-btn"></button>
         <div class="error-banner" id="error-banner" role="alert"></div>
       </div>
     </main>
@@ -906,14 +1005,29 @@
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 class="modal-title" id="settings-title">ตั้งค่า Gemini Live API</h2>
+        <h2 class="modal-title" id="settings-title">ตั้งค่าบัญชีและ Gemini Live API</h2>
         <button type="button" class="close-btn" id="close-settings-btn" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="account-name-input">ชื่อบัญชีผู้ใช้</label>
+        <input type="text" id="account-name-input" class="text-input" placeholder="เช่น ชื่อของคุณ หรืออีเมลบัญชีที่ใช้งาน" autocomplete="off" />
+        <p class="field-hint">แสดงชื่อบัญชีผู้ใช้ที่แถบด้านบนของหน้าจอหลัก</p>
       </div>
 
       <div class="field-group">
         <label class="field-label" for="api-key-input">Gemini API Key</label>
         <input type="password" id="api-key-input" class="text-input" placeholder="AIza..." autocomplete="off" />
         <p class="field-hint">เก็บไว้เฉพาะในเครื่องนี้ เพื่อเชื่อมต่อเสียงภาษาไทยแบบเรียลไทม์ผ่าน WebSocket</p>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="token-limit-input">โควตา Token ทั้งหมด (สำหรับคำนวณค่าคงเหลือ)</label>
+        <div class="input-inline-row">
+          <input type="number" id="token-limit-input" class="text-input" min="0" step="1000" placeholder="เช่น 1000000" />
+          <button type="button" class="btn btn-secondary" id="reset-token-used-btn">รีเซ็ตยอดใช้</button>
+        </div>
+        <p class="field-hint" id="token-usage-detail">ใช้จริงสะสมจาก Gemini Live API (usageMetadata): 0 Token</p>
       </div>
 
       <div class="field-group">
@@ -964,6 +1078,9 @@
       const STORAGE_KEY_API = 'ai_assistant_gemini_key';
       const STORAGE_KEY_MODEL = 'ai_assistant_gemini_model';
       const STORAGE_KEY_STANDBY = 'ai_assistant_standby_sec';
+      const STORAGE_KEY_ACCOUNT = 'ai_assistant_account_name';
+      const STORAGE_KEY_TOKEN_LIMIT = 'ai_assistant_token_limit';
+      const STORAGE_KEY_TOKEN_USED = 'ai_assistant_token_used';
       const DEFAULT_MODEL = 'models/gemini-3.8-live';
       const DEFAULT_STANDBY_SEC = 60;
 
@@ -1004,6 +1121,9 @@
       let currentUserTranscript = '';
       let currentAiTranscript = '';
       let turnHandledToolCall = false;
+      let currentTurnTokens = 0;
+      let quickLaunchHideTimer = null;
+      let pendingQuickLaunchUri = '';
 
       // ============================================================
       // 2. DOM References
@@ -1011,8 +1131,13 @@
       const appShell = document.getElementById('app-shell');
       const statusDot = document.getElementById('status-dot');
       const statusLabel = document.getElementById('status-label');
+      const accountChip = document.getElementById('account-chip');
+      const tokenChip = document.getElementById('token-chip');
+      const accountNameDisplay = document.getElementById('account-name-display');
+      const tokenRemainingDisplay = document.getElementById('token-remaining-display');
       const subtitleText = document.getElementById('subtitle-text');
       const subtitleSub = document.getElementById('subtitle-sub');
+      const quickLaunchBtn = document.getElementById('quick-launch-btn');
       const errorBanner = document.getElementById('error-banner');
       const speechStatusRow = document.getElementById('speech-status-row');
       const speechBadge = document.getElementById('speech-badge');
@@ -1052,7 +1177,11 @@
       const closeSettingsBtn = document.getElementById('close-settings-btn');
       const cancelSettingsBtn = document.getElementById('cancel-settings-btn');
       const saveSettingsBtn = document.getElementById('save-settings-btn');
+      const accountNameInput = document.getElementById('account-name-input');
       const apiKeyInput = document.getElementById('api-key-input');
+      const tokenLimitInput = document.getElementById('token-limit-input');
+      const resetTokenUsedBtn = document.getElementById('reset-token-used-btn');
+      const tokenUsageDetail = document.getElementById('token-usage-detail');
       const modelInput = document.getElementById('model-input');
       const standbyTimeoutSelect = document.getElementById('standby-timeout-select');
       const envStatus = document.getElementById('env-status');
@@ -1063,7 +1192,7 @@
       const standbyDateEl = document.getElementById('standby-date');
 
       // ============================================================
-      // 3. Safe Storage Helpers
+      // 3. Safe Storage & Account / Token Helpers
       // ============================================================
       function loadSetting(key, fallback) {
         try {
@@ -1076,13 +1205,68 @@
 
       function saveSetting(key, value) {
         try {
-          if (value) {
-            window.localStorage.setItem(key, value);
+          if (value !== '' && value !== null && value !== undefined) {
+            window.localStorage.setItem(key, String(value));
           } else {
             window.localStorage.removeItem(key);
           }
         } catch (e) {
           // Ignore storage errors in restricted environments
+        }
+      }
+
+      function getSavedTokenUsed() {
+        const val = Number(loadSetting(STORAGE_KEY_TOKEN_USED, '0'));
+        return Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+      }
+
+      function getSavedTokenLimit() {
+        const raw = loadSetting(STORAGE_KEY_TOKEN_LIMIT, '');
+        if (!raw) return 0;
+        const val = Number(raw);
+        return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+      }
+
+      function formatNumber(n) {
+        return Number(n || 0).toLocaleString('th-TH');
+      }
+
+      function renderAccountAndTokens() {
+        const accountName = loadSetting(STORAGE_KEY_ACCOUNT, '').trim();
+        const apiKey = loadSetting(STORAGE_KEY_API, '').trim();
+        const keySuffix = apiKey.length >= 4 ? ` (Key ...${apiKey.slice(-4)})` : '';
+
+        if (accountName) {
+          accountNameDisplay.textContent = accountName + keySuffix;
+        } else if (apiKey) {
+          accountNameDisplay.textContent = 'ยังไม่ระบุชื่อ' + keySuffix;
+        } else {
+          accountNameDisplay.textContent = 'ยังไม่ระบุชื่อ';
+        }
+
+        const totalUsed = getSavedTokenUsed() + currentTurnTokens;
+        const limit = getSavedTokenLimit();
+
+        if (limit > 0) {
+          const remaining = Math.max(0, limit - totalUsed);
+          tokenRemainingDisplay.textContent = `${formatNumber(remaining)} / ${formatNumber(limit)}`;
+          tokenChip.classList.toggle('token-low', remaining <= limit * 0.1);
+        } else {
+          tokenRemainingDisplay.textContent = `ตั้งโควตาในตั้งค่า (ใช้จริง ${formatNumber(totalUsed)})`;
+          tokenChip.classList.remove('token-low');
+        }
+
+        if (tokenUsageDetail) {
+          tokenUsageDetail.textContent = `ใช้จริงสะสมจาก Gemini Live API (usageMetadata): ${formatNumber(totalUsed)} Token`;
+        }
+      }
+
+      function commitTurnTokens() {
+        if (currentTurnTokens > 0) {
+          const updated = getSavedTokenUsed() + currentTurnTokens;
+          currentTurnTokens = 0;
+          saveSetting(STORAGE_KEY_TOKEN_USED, String(updated));
+          renderAccountAndTokens();
         }
       }
 
@@ -1350,13 +1534,94 @@
       }
 
       // ============================================================
-      // 6. Open App Bridge (Android Intent + Browser Preview Notice)
+      // 6. Open App Bridge (AndroidBridge + Web App PWA Deep Link)
       // ============================================================
       const APP_LABELS = {
         spotify: 'Spotify',
         youtube: 'YouTube',
         netflix: 'Netflix'
       };
+
+      function buildPwaAppLinks(app, query) {
+        const q = String(query || '').trim();
+        const encoded = encodeURIComponent(q);
+        const ua = navigator.userAgent || '';
+        const isAndroid = /Android/i.test(ua);
+        const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+        if (app === 'spotify') {
+          const androidIntent = q
+            ? `intent://search/${encoded}#Intent;scheme=spotify;package=com.spotify.music;end`
+            : 'intent://#Intent;scheme=spotify;package=com.spotify.music;end';
+          const customScheme = q ? `spotify:search:${encoded}` : 'spotify:';
+          return {
+            primary: isAndroid ? androidIntent : customScheme,
+            isMobile: isAndroid || isIOS,
+            mode: isAndroid ? 'android_pwa_intent' : (isIOS ? 'ios_scheme' : 'custom_scheme')
+          };
+        }
+
+        if (app === 'youtube') {
+          const androidIntent = q
+            ? `intent://results?search_query=${encoded}#Intent;scheme=vnd.youtube;package=com.google.android.youtube;end`
+            : 'intent://#Intent;scheme=vnd.youtube;package=com.google.android.youtube;end';
+          const customScheme = q ? `vnd.youtube://results?search_query=${encoded}` : 'vnd.youtube://';
+          const iosScheme = q ? `youtube://results?search_query=${encoded}` : 'youtube://';
+          return {
+            primary: isAndroid ? androidIntent : (isIOS ? iosScheme : customScheme),
+            isMobile: isAndroid || isIOS,
+            mode: isAndroid ? 'android_pwa_intent' : (isIOS ? 'ios_scheme' : 'custom_scheme')
+          };
+        }
+
+        if (app === 'netflix') {
+          const androidIntent = q
+            ? `intent://search?q=${encoded}#Intent;scheme=nflx;package=com.netflix.mediaclient;end`
+            : 'intent://#Intent;scheme=nflx;package=com.netflix.mediaclient;end';
+          const customScheme = q ? `nflx://search?q=${encoded}` : 'nflx://';
+          return {
+            primary: isAndroid ? androidIntent : customScheme,
+            isMobile: isAndroid || isIOS,
+            mode: isAndroid ? 'android_pwa_intent' : (isIOS ? 'ios_scheme' : 'custom_scheme')
+          };
+        }
+
+        return null;
+      }
+
+      function hideQuickLaunchButton() {
+        clearTimeout(quickLaunchHideTimer);
+        pendingQuickLaunchUri = '';
+        quickLaunchBtn.classList.remove('visible');
+      }
+
+      function showQuickLaunchButton(label, query, targetUri) {
+        clearTimeout(quickLaunchHideTimer);
+        pendingQuickLaunchUri = targetUri;
+        quickLaunchBtn.textContent = `แตะเพื่อเปิด ${label}${query ? ': ' + query : ''} ทันที`;
+        quickLaunchBtn.classList.add('visible');
+        quickLaunchHideTimer = setTimeout(() => {
+          hideQuickLaunchButton();
+        }, 15000);
+      }
+
+      quickLaunchBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!pendingQuickLaunchUri) return;
+        const uri = pendingQuickLaunchUri;
+        hideQuickLaunchButton();
+        try {
+          window.location.assign(uri);
+        } catch (err) {
+          showError('ไม่สามารถเปิด Deep Link ได้ในสภาพแวดล้อมนี้');
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          hideQuickLaunchButton();
+        }
+      });
 
       function openExternalApp(appName, query) {
         const app = String(appName || '').toLowerCase().trim();
@@ -1373,31 +1638,46 @@
 
         // 1. Native Android WebView bridge (from MainActivity.kt)
         if (window.AndroidBridge && typeof window.AndroidBridge.openApp === 'function') {
+          hideQuickLaunchButton();
           setSubtitle(
             `กำลังเปิด ${label}${q ? ': ' + q : ''}`,
-            'ส่งคำสั่งผ่าน Android Intent แล้ว'
+            'ส่งคำสั่งผ่าน AndroidBridge Intent แล้ว'
           );
           try {
             window.AndroidBridge.openApp(app, q);
-            return { ok: true, mode: 'android_intent', app, query: q };
+            return { ok: true, mode: 'android_webview_bridge', app, query: q };
           } catch (err) {
             showError('ไม่สามารถเรียก AndroidBridge ได้: ' + err.message);
-            return { ok: false, mode: 'android_intent', error: err.message };
+            return { ok: false, mode: 'android_webview_bridge', error: err.message };
           }
         }
 
-        // 2. Browser / PWA preview mode (AndroidBridge is unavailable)
+        // 2. Web App (PWA) Deep Link / Android Chrome intent:// + Quick Launch Fallback Button
+        const links = buildPwaAppLinks(app, q);
+        if (!links) {
+          return { ok: false, error: 'ไม่พบรูปแบบ Deep Link สำหรับ ' + app };
+        }
+
+        showQuickLaunchButton(label, q, links.primary);
+
+        if (links.isMobile) {
+          setSubtitle(
+            `กำลังสลับไปเปิด ${label}${q ? ': ' + q : ''}`,
+            'หากเบราว์เซอร์บล็อกการสลับแอปอัตโนมัติ ให้แตะปุ่มเรืองแสงด้านล่าง'
+          );
+          try {
+            window.location.assign(links.primary);
+          } catch (err) {
+            // Quick launch button remains visible for one-tap user gesture
+          }
+          return { ok: true, mode: links.mode, app, query: q };
+        }
+
         setSubtitle(
-          `รับคำสั่งเปิด ${label}${q ? ': ' + q : ''}`,
-          'โหมดเบราว์เซอร์/PWA ไม่มี AndroidBridge — ต้องรันในแอป Android WebView เพื่อยิง Intent เปิดแอปในเครื่อง'
+          `เตรียมคำสั่ง Deep Link เปิด ${label}${q ? ': ' + q : ''}`,
+          'เมื่อเปิดบนมือถือในโหมด Web App (PWA) จะยิง Intent สลับเข้าแอปทันที หรือแตะปุ่มด้านล่าง'
         );
-        return {
-          ok: false,
-          mode: 'browser_preview',
-          app,
-          query: q,
-          message: 'AndroidBridge is not available in browser/PWA mode'
-        };
+        return { ok: true, mode: links.mode, app, query: q };
       }
 
       // ============================================================
@@ -1547,7 +1827,7 @@
             const res = openExternalApp(item.app, query);
             const reply = res.ok
               ? `กำลังเปิด ${label}${query ? ' ค้นหา ' + query : ''} ให้แล้วครับ`
-              : `รับคำสั่งเปิด ${label}${query ? ' ค้นหา ' + query : ''} แล้วครับ (บนเว็บเบราว์เซอร์ต้องรันผ่าน Android WebView เพื่อสลับไปเปิดแอปในเครื่อง)`;
+              : `ไม่สามารถเปิด ${label} ได้ครับ`;
             return { type: 'open_app', app: item.app, query, reply };
           }
         }
@@ -1715,7 +1995,6 @@
         try {
           speechRec = new SpeechRecClass();
           speechRec.lang = 'th-TH';
-          // Single-utterance mode finalizes promptly on Chrome/Android instead of getting stuck in interim
           speechRec.continuous = false;
           speechRec.interimResults = true;
           speechRec.maxAlternatives = 1;
@@ -1758,7 +2037,6 @@
               setUserTranscript(localPendingInterim, true);
               updateMicMeter(0.65 + Math.random() * 0.3);
 
-              // Auto-commit if browser pauses in interim without firing isFinal
               clearTimeout(localCommitTimer);
               localCommitTimer = setTimeout(() => {
                 if (isLocalVoice && !isLocalSpeaking && !localHandledCurrentUtterance && localPendingInterim) {
@@ -1788,7 +2066,6 @@
 
           speechRec.onend = () => {
             if (!isLocalVoice) return;
-            // If recognition ended with captured interim text before isFinal, process it instead of dropping it
             if (!isLocalSpeaking && !localHandledCurrentUtterance && localPendingInterim) {
               handleLocalSpokenText(localPendingInterim);
               return;
@@ -1858,6 +2135,7 @@
 
         isConnecting = true;
         turnHandledToolCall = false;
+        currentTurnTokens = 0;
         clearTranscripts();
         updateMicButtonUI(true);
         setConnectionStatus('connecting', 'กำลังเชื่อมต่อ...');
@@ -1866,7 +2144,6 @@
         setSubtitle('กำลังเชื่อมต่อ Gemini Live...', 'ขออนุญาตใช้ไมโครโฟน');
 
         try {
-          // Initialize AudioContext on user gesture
           const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AudioCtxClass();
           if (audioCtx.state === 'suspended') {
@@ -1880,7 +2157,6 @@
           analyserData = new Uint8Array(analyser.fftSize);
           nextPlayTime = audioCtx.currentTime;
 
-          // Request microphone access
           micStream = await navigator.mediaDevices.getUserMedia({
             audio: {
               channelCount: 1,
@@ -1890,13 +2166,11 @@
             }
           });
 
-          // If user cancelled while waiting for mic permission
           if (!isConnecting) {
             stopLiveSession();
             return;
           }
 
-          // Open WebSocket to Gemini Live API (BidiGenerateContent)
           const wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='
             + encodeURIComponent(apiKey);
 
@@ -1907,7 +2181,6 @@
             const generationConfig = {
               responseModalities: ['AUDIO']
             };
-            // Gemini 3.8 Live & 4 Live support BCP-47 languageCode conditioning
             if (/gemini-(3\.8|4)-live/i.test(fullModel)) {
               generationConfig.speechConfig = {
                 languageCode: 'th-TH'
@@ -1933,7 +2206,7 @@
                   functionDeclarations: [
                     {
                       name: 'open_app',
-                      description: 'เปิดแอปเพลงหรือวิดีโอบนมือถือ Android ตามคำสั่งผู้ใช้ เช่น Spotify, YouTube หรือ Netflix',
+                      description: 'เปิดแอปเพลงหรือวิดีโอบนมือถือตามคำสั่งผู้ใช้ เช่น Spotify, YouTube หรือ Netflix',
                       parameters: {
                         type: 'OBJECT',
                         properties: {
@@ -1992,6 +2265,16 @@
               return;
             }
 
+            // Track real token consumption reported in BidiGenerateContentServerMessage.usageMetadata
+            if (msg.usageMetadata) {
+              const total = Number(msg.usageMetadata.totalTokenCount)
+                || (Number(msg.usageMetadata.promptTokenCount || 0) + Number(msg.usageMetadata.responseTokenCount || 0));
+              if (total > 0) {
+                currentTurnTokens = Math.max(currentTurnTokens, total);
+                renderAccountAndTokens();
+              }
+            }
+
             // Setup completed -> start streaming microphone PCM 16kHz
             if (msg.setupComplete) {
               isConnecting = false;
@@ -2010,6 +2293,7 @@
 
               // Server interrupted (user spoke over AI)
               if (sc.interrupted) {
+                commitTurnTokens();
                 stopAllPlayback();
                 currentAiTranscript = '';
                 setEmotion('listening');
@@ -2052,8 +2336,9 @@
                 }
               }
 
-              // Turn complete -> safety-net Thai command check if Gemini skipped toolCall
+              // Turn complete -> commit tokens & safety-net Thai command check
               if (sc.turnComplete) {
+                commitTurnTokens();
                 if (!turnHandledToolCall && currentUserTranscript) {
                   const fallbackCmd = matchAndExecuteThaiCommand(currentUserTranscript);
                   if (fallbackCmd && typeof fallbackCmd.run === 'function') {
@@ -2139,14 +2424,12 @@
       function startMicStreaming() {
         if (!audioCtx || !micStream) return;
         micSource = audioCtx.createMediaStreamSource(micStream);
-        // ScriptProcessorNode works reliably across older Android WebViews (Android 8+)
         micProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
 
         micProcessor.onaudioprocess = (e) => {
           if (!isLive || !ws || ws.readyState !== WebSocket.OPEN) return;
           const inputData = e.inputBuffer.getChannelData(0);
 
-          // Live mic RMS level for real-time visual speaking indicator
           let sumSq = 0;
           for (let i = 0; i < inputData.length; i++) {
             sumSq += inputData[i] * inputData[i];
@@ -2178,7 +2461,6 @@
         };
 
         micSource.connect(micProcessor);
-        // Connect to destination with zero gain to keep processor running without echo
         micSilentGain = audioCtx.createGain();
         micSilentGain.gain.value = 0;
         micProcessor.connect(micSilentGain);
@@ -2186,6 +2468,7 @@
       }
 
       function stopLiveSession() {
+        commitTurnTokens();
         isConnecting = false;
         isLive = false;
         turnHandledToolCall = false;
@@ -2242,7 +2525,7 @@
       }
 
       // ============================================================
-      // 9. Demo Speaking Simulation (Works Offline / No API Key)
+      // 10. Demo Speaking Simulation (Works Offline / No API Key)
       // ============================================================
       function stopDemoSpeech() {
         if (!isDemoSpeaking) return;
@@ -2266,7 +2549,6 @@
         isDemoSpeaking = true;
         demoSpeakEndTime = performance.now() + 3400;
 
-        // Also try native Thai SpeechSynthesis if available in browser
         try {
           if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
@@ -2284,7 +2566,7 @@
       }
 
       // ============================================================
-      // 10. Standby Clock Mode (OLED-friendly)
+      // 11. Standby Clock Mode (OLED-friendly)
       // ============================================================
       let isStandby = false;
       let standbyIdleTimer = null;
@@ -2384,13 +2666,17 @@
       });
 
       // ============================================================
-      // 11. Settings Modal & Event Listeners
+      // 12. Settings Modal & Event Listeners
       // ============================================================
       function openSettings() {
         clearTimeout(standbyIdleTimer);
+        accountNameInput.value = loadSetting(STORAGE_KEY_ACCOUNT, '');
         apiKeyInput.value = loadSetting(STORAGE_KEY_API, '');
+        const savedLimit = getSavedTokenLimit();
+        tokenLimitInput.value = savedLimit > 0 ? String(savedLimit) : '';
         modelInput.value = loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL);
         standbyTimeoutSelect.value = String(getStandbyTimeoutSec());
+        renderAccountAndTokens();
 
         const hasBridge = Boolean(window.AndroidBridge && typeof window.AndroidBridge.openApp === 'function');
         const isStandalone = Boolean(
@@ -2404,13 +2690,13 @@
         if (hasBridge) {
           envStatus.innerHTML = '<strong>โหมด Android WebView:</strong> ตรวจพบ AndroidBridge พร้อมสั่งเปิด Spotify, YouTube และ Netflix ผ่าน Intent' + wakeInfo;
         } else if (isStandalone) {
-          envStatus.innerHTML = '<strong>โหมด PWA (แอปเต็มหน้าจอ):</strong> ติดตั้งบนหน้าจอหลักแล้ว' + wakeInfo;
+          envStatus.innerHTML = '<strong>โหมด PWA (แอปเต็มหน้าจอ):</strong> ติดตั้งบนหน้าจอหลักแล้ว รองรับ Deep Link สลับเปิดแอป' + wakeInfo;
         } else {
-          envStatus.innerHTML = '<strong>โหมดเว็บเบราว์เซอร์ (รองรับ PWA):</strong> เปิดผ่าน HTTPS แล้วกด "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" ใน Chrome เพื่อใช้งานเต็มจอ' + wakeInfo;
+          envStatus.innerHTML = '<strong>โหมดเว็บเบราว์เซอร์ (รองรับ PWA + Deep Link):</strong> เปิดผ่าน HTTPS แล้วกด "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" ใน Chrome เพื่อใช้งานเต็มจอ' + wakeInfo;
         }
 
         settingsModal.classList.add('open');
-        apiKeyInput.focus();
+        accountNameInput.focus();
       }
 
       function closeSettings() {
@@ -2419,8 +2705,16 @@
       }
 
       openSettingsBtn.addEventListener('click', openSettings);
+      accountChip.addEventListener('click', openSettings);
+      tokenChip.addEventListener('click', openSettings);
       closeSettingsBtn.addEventListener('click', closeSettings);
       cancelSettingsBtn.addEventListener('click', closeSettings);
+
+      resetTokenUsedBtn.addEventListener('click', () => {
+        currentTurnTokens = 0;
+        saveSetting(STORAGE_KEY_TOKEN_USED, '0');
+        renderAccountAndTokens();
+      });
 
       settingsModal.addEventListener('click', (e) => {
         if (e.target === settingsModal) closeSettings();
@@ -2433,17 +2727,24 @@
       });
 
       saveSettingsBtn.addEventListener('click', () => {
+        const accountName = accountNameInput.value.trim();
         const key = apiKeyInput.value.trim();
+        const rawLimit = Number(tokenLimitInput.value);
+        const validLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? String(Math.floor(rawLimit)) : '';
         const model = modelInput.value.trim() || DEFAULT_MODEL;
         const standbySec = standbyTimeoutSelect.value;
+
+        saveSetting(STORAGE_KEY_ACCOUNT, accountName);
         saveSetting(STORAGE_KEY_API, key);
+        saveSetting(STORAGE_KEY_TOKEN_LIMIT, validLimit);
         saveSetting(STORAGE_KEY_MODEL, model);
         saveSetting(STORAGE_KEY_STANDBY, standbySec);
+        renderAccountAndTokens();
         closeSettings();
         showError('');
         setSubtitle(
-          key ? 'บันทึก API Key แล้ว แตะปุ่มไมค์เพื่อเริ่มคุยได้เลย' : 'ล้าง API Key แล้ว (ใช้งานโหมดทดสอบได้)',
-          key ? 'โมเดล: ' + model : 'โหมดทดสอบพร้อมใช้งาน'
+          key ? 'บันทึกข้อมูลและ API Key แล้ว แตะปุ่มไมค์เพื่อเริ่มคุยได้เลย' : 'บันทึกข้อมูลแล้ว (ยังไม่ได้ใส่ API Key — ใช้งานโหมดเสียงในเครื่องได้)',
+          key ? 'โมเดล: ' + model : 'โหมดคำสั่งเสียงในเครื่องพร้อมใช้งาน'
         );
       });
 
@@ -2464,7 +2765,8 @@
       });
 
       // Tapping the face toggles live/local voice session, or runs friendly demo reaction
-      faceStage.addEventListener('click', () => {
+      faceStage.addEventListener('click', (e) => {
+        if (e.target === quickLaunchBtn || quickLaunchBtn.contains(e.target)) return;
         if (isLive || isConnecting) {
           stopLiveSession();
         } else if (isLocalVoice) {
@@ -2493,7 +2795,7 @@
       });
 
       // ============================================================
-      // 12. PWA Support (Manifest Icons, Install Prompt, Wake Lock)
+      // 13. PWA Support (Manifest Icons, Install Prompt, Wake Lock)
       // ============================================================
       let deferredInstallPrompt = null;
       let wakeLockSentinel = null;
@@ -2507,11 +2809,9 @@
           const ctx = canvas.getContext('2d');
           if (!ctx) return null;
 
-          // Pure black background
           ctx.fillStyle = '#000000';
           ctx.fillRect(0, 0, size, size);
 
-          // Glowing cyan robot eyes & smile
           ctx.fillStyle = '#00e5ff';
           ctx.strokeStyle = '#00e5ff';
           const eyeW = size * 0.17;
@@ -2607,7 +2907,6 @@
       function initPwaSupport() {
         attachDynamicPwaManifest();
 
-        // Listen for native PWA install prompt (Chrome / Edge on Android & Desktop)
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
           deferredInstallPrompt = e;
@@ -2630,7 +2929,6 @@
           setSubtitle('ติดตั้งเป็นแอป PWA บนหน้าจอหลักเรียบร้อยแล้ว', 'พร้อมใช้งานเต็มหน้าจอ');
         });
 
-        // Keep screen awake in PWA mode (re-acquire when returning to tab)
         requestScreenWakeLock();
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
@@ -2643,17 +2941,15 @@
           }
         }, { passive: true });
 
-        // Register optional sw.js if hosted over HTTPS / localhost
         if ('serviceWorker' in navigator && window.isSecureContext && window.location.protocol.startsWith('http')) {
-          navigator.serviceWorker.register('./sw.js').catch(() => {
-            // Optional sw.js not present; single-file PWA still works cleanly
-          });
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
       }
 
       // ============================================================
-      // 13. Boot
+      // 14. Boot
       // ============================================================
+      renderAccountAndTokens();
       const savedKey = loadSetting(STORAGE_KEY_API, '');
       if (savedKey) {
         setSubtitle('พร้อมเชื่อมต่อแล้ว แตะปุ่มไมค์เพื่อคุยภาษาไทย', 'โมเดล: ' + loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL));
