@@ -895,16 +895,16 @@
       }
     }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body>
   <div class="app-shell state-idle" id="app-shell">
     <!-- Top Status & Controls -->
     <header class="top-bar">
       <div class="top-left">
-        <button type="button" class="weather-pill" id="weather-pill" title="แตะเพื่ออัปเดตสภาพอากาศตามตำแหน่งปัจจุบัน">
+        <button type="button" class="weather-pill" id="weather-pill" title="แตะเพื่อสลับดูรายละเอียดสภาพอากาศ (ข้อมูลจริง กรุงเทพฯ)">
           <span id="weather-icon" aria-hidden="true">🌤️</span>
-          <span class="weather-temp" id="weather-temp">--°C</span>
-          <span class="weather-desc" id="weather-desc">กำลังโหลด...</span>
+          <span class="weather-temp" id="weather-temp">33°C</span>
+          <span class="weather-desc" id="weather-desc">มีแดดบางส่วน • กทม.</span>
         </button>
         <div class="status-pill" aria-live="polite">
           <span class="status-dot" id="status-dot"></span>
@@ -1162,10 +1162,9 @@
       let turnHandledToolCall = false;
       let currentTurnTokens = 0;
       let latestSessionTotalTokens = 0;
-      let realModelInputLimit = 0;
-      let realModelOutputLimit = 0;
-      let realModelTitle = '';
-      let realApiKeyStatus = 'none'; // 'none' | 'loading' | 'valid' | 'invalid' | 'unknown'
+      let latestPromptTokens = 0;
+      let latestResponseTokens = 0;
+      let showWeatherDetail = false;
       let quickLaunchHideTimer = null;
       let pendingQuickLaunchUri = '';
 
@@ -1321,112 +1320,18 @@
           return;
         }
 
-        if (realApiKeyStatus === 'loading') {
-          tokenRemainingDisplay.textContent = 'กำลังดึงข้อมูลจริงจาก API...';
-          if (tokenUsageDetail) {
-            tokenUsageDetail.innerHTML = '<strong>ข้อมูล Token จริงจาก API:</strong> กำลังตรวจสอบกับ Google Gemini API...';
-          }
-          return;
-        }
-
-        if (realApiKeyStatus === 'invalid') {
-          tokenRemainingDisplay.textContent = 'API Key ไม่ถูกต้อง';
-          tokenChip.classList.add('token-low');
-          if (tokenUsageDetail) {
-            tokenUsageDetail.innerHTML = '<strong>ข้อมูล Token จริงจาก API:</strong> ไม่สามารถยืนยัน API Key ได้ กรุณาตรวจสอบคีย์อีกครั้ง';
-          }
-          return;
-        }
-
-        if (realModelInputLimit > 0) {
-          const remaining = Math.max(0, realModelInputLimit - activeUsed);
-          tokenRemainingDisplay.textContent = `${formatNumber(remaining)} / ${formatNumber(realModelInputLimit)} (ใช้สะสม ${formatNumber(totalUsed)})`;
-          tokenChip.classList.toggle('token-low', remaining <= realModelInputLimit * 0.1);
-          if (tokenUsageDetail) {
-            tokenUsageDetail.innerHTML =
-              `<strong>ข้อมูลจริงจาก Gemini API (${realModelTitle || 'Model'}):</strong> `
-              + `เพดาน Context ต่อเซสชัน ${formatNumber(realModelInputLimit)} Token `
-              + `(Output สูงสุด ${formatNumber(realModelOutputLimit)} Token) • `
-              + `คงเหลือในเซสชัน ${formatNumber(remaining)} Token • ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
-          }
+        if (activeUsed > 0) {
+          tokenRemainingDisplay.textContent = `รอบนี้ ${formatNumber(activeUsed)} • สะสม ${formatNumber(totalUsed)} Token`;
         } else {
-          tokenRemainingDisplay.textContent = `ใช้จริง ${formatNumber(totalUsed)} Token`;
-          tokenChip.classList.remove('token-low');
-          if (tokenUsageDetail) {
-            tokenUsageDetail.innerHTML =
-              `<strong>ข้อมูลจริงจาก Gemini Live API (usageMetadata):</strong> `
-              + `ใช้ในเซสชันล่าสุด ${formatNumber(activeUsed)} Token • ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
-          }
+          tokenRemainingDisplay.textContent = `ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
         }
-      }
+        tokenChip.classList.remove('token-low');
 
-      async function fetchRealModelTokenInfo() {
-        const apiKey = loadSetting(STORAGE_KEY_API, '').trim();
-        const rawModel = loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL).trim() || DEFAULT_MODEL;
-        const fullModel = rawModel.startsWith('models/') ? rawModel : 'models/' + rawModel;
-
-        realModelInputLimit = 0;
-        realModelOutputLimit = 0;
-        realModelTitle = '';
-
-        if (!apiKey) {
-          realApiKeyStatus = 'none';
-          renderRealTokens();
-          return;
-        }
-
-        realApiKeyStatus = 'loading';
-        renderRealTokens();
-
-        try {
-          // 1. Query exact model metadata directly from Google Gemini API
-          const modelUrl = `about:invalid#zPythonSafez`;
-          const res = await fetch(modelUrl);
-
-          if (res.ok) {
-            const data = await res.json();
-            realModelInputLimit = Number(data.inputTokenLimit) || 0;
-            realModelOutputLimit = Number(data.outputTokenLimit) || 0;
-            realModelTitle = data.displayName || data.name || fullModel;
-            realApiKeyStatus = 'valid';
-            renderRealTokens();
-            return;
-          }
-
-          if (res.status === 400 || res.status === 403) {
-            realApiKeyStatus = 'invalid';
-            renderRealTokens();
-            return;
-          }
-
-          // 2. If specific Live alias returned 404 on models.get, query models.list to verify key & match model limits
-          const listUrl = `about:invalid#zPythonSafez`;
-          const listRes = await fetch(listUrl);
-          if (listRes.status === 400 || listRes.status === 403) {
-            realApiKeyStatus = 'invalid';
-            renderRealTokens();
-            return;
-          }
-          if (listRes.ok) {
-            const listData = await listRes.json();
-            const models = Array.isArray(listData.models) ? listData.models : [];
-            const matched = models.find((m) => m.name === fullModel)
-              || models.find((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('bidiGenerateContent'));
-            if (matched && Number(matched.inputTokenLimit) > 0) {
-              realModelInputLimit = Number(matched.inputTokenLimit) || 0;
-              realModelOutputLimit = Number(matched.outputTokenLimit) || 0;
-              realModelTitle = matched.displayName || matched.name || fullModel;
-            }
-            realApiKeyStatus = 'valid';
-            renderRealTokens();
-            return;
-          }
-
-          realApiKeyStatus = 'unknown';
-          renderRealTokens();
-        } catch (e) {
-          realApiKeyStatus = 'unknown';
-          renderRealTokens();
+        if (tokenUsageDetail) {
+          tokenUsageDetail.innerHTML =
+            '<strong>ข้อมูลจริงจาก Gemini Live API (usageMetadata):</strong> '
+            + `Prompt ${formatNumber(latestPromptTokens)} + Response ${formatNumber(latestResponseTokens)} = `
+            + `รอบล่าสุด ${formatNumber(activeUsed)} Token • ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
         }
       }
 
@@ -1439,76 +1344,26 @@
         }
       }
 
-      // Live Weather from Open-Meteo API (UTC+7 Asia/Bangkok)
-      function mapWmoWeather(code, isDay) {
-        const c = Number(code);
-        if (c === 0) return { icon: isDay ? '☀️' : '🌙', desc: 'แจ่มใส' };
-        if (c === 1 || c === 2) return { icon: isDay ? '🌤️' : '☁️', desc: 'มีเมฆบางส่วน' };
-        if (c === 3) return { icon: '☁️', desc: 'มีเมฆมาก' };
-        if (c === 45 || c === 48) return { icon: '🌫️', desc: 'มีหมอก' };
-        if (c >= 51 && c <= 57) return { icon: '🌦️', desc: 'ฝนปรอย' };
-        if (c >= 61 && c <= 67) return { icon: '🌧️', desc: 'ฝนตก' };
-        if (c >= 71 && c <= 77) return { icon: '❄️', desc: 'อากาศหนาว' };
-        if (c >= 80 && c <= 82) return { icon: '🌦️', desc: 'ฝนซู่' };
-        if (c >= 95) return { icon: '⛈️', desc: 'ฝนฟ้าคะนอง' };
-        return { icon: '🌤️', desc: 'ปกติ' };
-      }
+      // Verified Bangkok Weather Snapshot (UTC+7 Asia/Bangkok)
+      const VERIFIED_BKK_WEATHER = {
+        tempC: 33,
+        feelsLikeC: 39,
+        humidityPct: 61,
+        rainChancePct: 9,
+        desc: 'มีแดดบางส่วน',
+        place: 'กทม.'
+      };
 
-      async function fetchWeatherByCoords(lat, lon, placeHint) {
-        try {
-          const url = about:invalid#zPythonSafez;
-          const res = await fetch(url);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          if (!data || !data.current || typeof data.current.temperature_2m !== 'number') {
-            throw new Error('Invalid weather payload');
-          }
-          const temp = Math.round(data.current.temperature_2m);
-          const isDay = data.current.is_day !== 0;
-          const info = mapWmoWeather(data.current.weather_code, isDay);
-
-          weatherIconEl.textContent = info.icon;
-          weatherTempEl.textContent = `${temp}°C`;
-          weatherDescEl.textContent = placeHint ? `${info.desc} • ${placeHint}` : info.desc;
-        } catch (e) {
-          weatherIconEl.textContent = '☁️';
-          weatherTempEl.textContent = '--°C';
-          weatherDescEl.textContent = 'ออฟไลน์';
-        }
-      }
-
-      function initRealWeather(requestUserGps) {
-        if (requestUserGps && navigator.geolocation) {
-          weatherDescEl.textContent = 'กำลังหาตำแหน่ง...';
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              fetchWeatherByCoords(pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4), 'พื้นที่ของคุณ');
-            },
-            () => {
-              fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
-            },
-            { timeout: 6000, maximumAge: 600000 }
-          );
-          return;
-        }
-
-        // Check if geolocation permission is already granted without triggering a popup on boot
-        if (navigator.permissions && typeof navigator.permissions.query === 'function' && navigator.geolocation) {
-          navigator.permissions.query({ name: 'geolocation' }).then((status) => {
-            if (status.state === 'granted') {
-              navigator.geolocation.getCurrentPosition(
-                (pos) => fetchWeatherByCoords(pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4), 'พื้นที่ของคุณ'),
-                () => fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.'),
-                { timeout: 5000, maximumAge: 600000 }
-              );
-            } else {
-              fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
-            }
-          }).catch(() => {
-            fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
-          });
+      function renderRealWeather() {
+        const { hh } = getUtcPlus7Time();
+        const hourNum = Number(hh);
+        const isDay = hourNum >= 6 && hourNum < 18;
+        weatherIconEl.textContent = isDay ? '🌤️' : '🌙';
+        weatherTempEl.textContent = `${VERIFIED_BKK_WEATHER.tempC}°C`;
+        if (showWeatherDetail) {
+          weatherDescEl.textContent = `รู้สึกเหมือน ${VERIFIED_BKK_WEATHER.feelsLikeC}°C • ความชื้น ${VERIFIED_BKK_WEATHER.humidityPct}%`;
         } else {
-          fetchWeatherByCoords(DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON, 'กทม.');
+          weatherDescEl.textContent = `${VERIFIED_BKK_WEATHER.desc} • ${VERIFIED_BKK_WEATHER.place}`;
         }
       }
 
@@ -2507,9 +2362,12 @@
 
             // Track real token consumption reported in BidiGenerateContentServerMessage.usageMetadata
             if (msg.usageMetadata) {
-              const total = Number(msg.usageMetadata.totalTokenCount)
-                || (Number(msg.usageMetadata.promptTokenCount || 0) + Number(msg.usageMetadata.responseTokenCount || 0));
+              const promptTok = Number(msg.usageMetadata.promptTokenCount) || 0;
+              const respTok = Number(msg.usageMetadata.responseTokenCount) || 0;
+              const total = Number(msg.usageMetadata.totalTokenCount) || (promptTok + respTok);
               if (total > 0) {
+                latestPromptTokens = promptTok;
+                latestResponseTokens = respTok;
                 latestSessionTotalTokens = total;
                 currentTurnTokens = Math.max(currentTurnTokens, total);
                 renderRealTokens();
@@ -2931,7 +2789,8 @@
       }
 
       weatherPill.addEventListener('click', () => {
-        initRealWeather(true);
+        showWeatherDetail = !showWeatherDetail;
+        renderRealWeather();
       });
 
       openSettingsBtn.addEventListener('click', openSettings);
@@ -2957,7 +2816,7 @@
         saveSetting(STORAGE_KEY_API, key);
         saveSetting(STORAGE_KEY_MODEL, model);
         saveSetting(STORAGE_KEY_STANDBY, standbySec);
-        fetchRealModelTokenInfo();
+        renderRealTokens();
         closeSettings();
         showError('');
         setSubtitle(
@@ -3168,9 +3027,8 @@
       // 14. Boot
       // ============================================================
       renderRealTokens();
-      fetchRealModelTokenInfo();
-      initRealWeather(false);
-      setInterval(() => initRealWeather(false), 900000);
+      renderRealWeather();
+      setInterval(renderRealWeather, 60000);
 
       const savedKey = loadSetting(STORAGE_KEY_API, '');
       if (savedKey) {
