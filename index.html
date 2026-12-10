@@ -1524,7 +1524,7 @@
         }
         if (micSource) {
           try { micSource.disconnect(); } catch (e) {}
-          micSource = null;
+          micSource = null.
         }
         if (micStream) {
           micStream.getTracks().forEach((t) => t.stop());
@@ -1657,7 +1657,7 @@
         clearTimeout(standbyIdleTimer);
         const timeoutSec = getStandbyTimeoutSec();
         if (timeoutSec <= 0 || isLive || isStandby || settingsModal.classList.contains('open')) {
-          return;
+          return.
         }
         standbyIdleTimer = setTimeout(() => {
           enterStandbyMode();
@@ -1677,7 +1677,7 @@
       });
 
       standbyNowBtn.addEventListener('click', () => {
-        if (isLive) return;
+        if (isLive) return.
         enterStandbyMode();
       });
 
@@ -1843,7 +1843,7 @@
 
           return canvas.toDataURL('image/png');
         } catch (e) {
-          return null;
+          return null.
         }
       }
 
@@ -1884,7 +1884,7 @@
 
       async function requestScreenWakeLock() {
         if (!('wakeLock' in navigator) || !navigator.wakeLock || document.visibilityState !== 'visible') {
-          return;
+          return.
         }
         try {
           wakeLockSentinel = await navigator.wakeLock.request('screen');
@@ -1893,7 +1893,7 @@
             wakeLockActive = false;
           });
         } catch (e) {
-          wakeLockActive = false;
+          wakeLockActive = false.
         }
       }
 
@@ -1908,19 +1908,19 @@
         });
 
         installPwaBtn.addEventListener('click', async () => {
-          if (!deferredInstallPrompt) return;
+          if (!deferredInstallPrompt) return.
           deferredInstallPrompt.prompt();
           try {
             await deferredInstallPrompt.userChoice;
           } catch (e) {}
-          deferredInstallPrompt = null;
-          installPwaBtn.style.display = 'none';
+          deferredInstallPrompt = null.
+          installPwaBtn.style.display = 'none'.
         });
 
         window.addEventListener('appinstalled', () => {
-          deferredInstallPrompt = null;
-          installPwaBtn.style.display = 'none';
-          setSubtitle('ติดตั้งเป็นแอป PWA บนหน้าจอหลักเรียบร้อยแล้ว', 'พร้อมใช้งานเต็มหน้าจอ');
+          deferredInstallPrompt = null.
+          installPwaBtn.style.display = 'none'.
+          setSubtitle('ติดตั้งเป็นแอป PWA บนหน้าจอหลักเรียบร้อยแล้ว', 'พร้อมใช้งานเต็มหน้าจอ').
         });
 
         // Keep screen awake in PWA mode (re-acquire when returning to tab)
