@@ -1354,55 +1354,6 @@
         if (typeof sub === 'string') subtitleSub.textContent = sub;
       }
 
-      function setSpeechIndicator(mode, text) {
-        if (!mode) {
-          speechStatusRow.classList.remove('visible');
-          speechBadge.className = 'speech-badge';
-          micMeterFill.style.width = '0%';
-          return;
-        }
-        speechStatusRow.classList.add('visible');
-        speechBadge.className = 'speech-badge ' + mode;
-        speechBadge.textContent = text;
-      }
-
-      function updateMicMeter(level) {
-        const pct = Math.max(0, Math.min(100, Math.round((Number(level) || 0) * 100)));
-        micMeterFill.style.width = pct + '%';
-      }
-
-      function setUserTranscript(text, isInterim) {
-        const cleaned = String(text || '').trim();
-        if (!cleaned) return;
-        transcriptBox.classList.add('visible');
-        transcriptUserRow.style.display = 'block';
-        transcriptUserText.textContent = cleaned;
-        transcriptUserText.classList.toggle('interim', Boolean(isInterim));
-      }
-
-      function setAiTranscript(text, append) {
-        const cleaned = String(text || '');
-        if (!cleaned.trim()) return;
-        if (append) {
-          currentAiTranscript += cleaned;
-        } else {
-          currentAiTranscript = cleaned;
-        }
-        transcriptBox.classList.add('visible');
-        transcriptAiRow.style.display = 'block';
-        transcriptAiText.textContent = currentAiTranscript.trim();
-      }
-
-      function clearTranscripts() {
-        currentUserTranscript = '';
-        currentAiTranscript = '';
-        transcriptUserText.textContent = '';
-        transcriptAiText.textContent = '';
-        transcriptUserRow.style.display = 'none';
-        transcriptAiRow.style.display = 'none';
-        transcriptBox.classList.remove('visible');
-      }
-
       // ============================================================
       // 5. Animated SVG Face Controller
       // ============================================================
@@ -1415,11 +1366,6 @@
         document.documentElement.style.setProperty('--face-glow', theme.glow);
 
         appShell.className = 'app-shell state-' + emotion;
-
-        // Highlight active chip in test panel
-        document.querySelectorAll('[data-emotion]').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.emotion === emotion);
-        });
 
         applyEyePose();
         renderMouth(currentMouthVol);
@@ -1776,6 +1722,7 @@
         return new Uint8Array(buffer);
       }
 
+      // Safe base64 conversion for raw binary bytes without crashing on huge payloads
       function uint8ToBase64(bytes) {
         let binary = '';
         const chunkSize = 0x8000;
@@ -2196,7 +2143,6 @@
         clearTranscripts();
         updateMicButtonUI(true);
         setConnectionStatus('connecting', 'กำลังเชื่อมต่อ...');
-        setSpeechIndicator('thinking', 'กำลังเชื่อมต่อ Gemini Live...');
         setEmotion('thinking');
         setSubtitle('กำลังเชื่อมต่อ Gemini Live...', 'ขออนุญาตใช้ไมโครโฟน');
 
@@ -2712,6 +2658,7 @@
         apiKeyInput.focus();
       }
 
+      // Safe defensive checks for all modal close triggers
       function closeSettings() {
         settingsModal.classList.remove('open');
         resetStandbyTimer();
