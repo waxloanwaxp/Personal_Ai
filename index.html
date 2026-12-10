@@ -295,6 +295,125 @@
       margin: 0;
     }
 
+    /* Live Speech Activity & Transcript Display */
+    .speech-status-row {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .speech-status-row.visible {
+      display: inline-flex;
+    }
+
+    .speech-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .speech-badge.user-speaking {
+      background: rgba(255, 64, 129, 0.18);
+      border-color: #ff4081;
+      color: #ff80ab;
+    }
+
+    .speech-badge.ai-speaking {
+      background: rgba(0, 230, 118, 0.16);
+      border-color: #00e676;
+      color: #69f0ae;
+    }
+
+    .speech-badge.thinking {
+      background: rgba(255, 171, 0, 0.16);
+      border-color: #ffab00;
+      color: #ffd54f;
+    }
+
+    .mic-meter {
+      width: 56px;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .mic-meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--face-color);
+      transition: width 0.06s linear, background 0.2s ease;
+    }
+
+    .transcript-box {
+      display: none;
+      width: 100%;
+      max-width: 500px;
+      margin-top: 4px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      text-align: left;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .transcript-box.visible {
+      display: flex;
+    }
+
+    .transcript-line {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .transcript-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .transcript-tag-user {
+      background: rgba(255, 64, 129, 0.2);
+      color: #ff80ab;
+    }
+
+    .transcript-tag-ai {
+      background: rgba(0, 229, 255, 0.18);
+      color: #80f0ff;
+    }
+
+    .transcript-text-user {
+      color: var(--ink);
+    }
+
+    .transcript-text-user.interim {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .transcript-text-ai {
+      color: #d8f8ff;
+    }
+
     .error-banner {
       display: none;
       margin-top: var(--space-2);
@@ -523,6 +642,11 @@
       border-color: var(--face-color);
     }
 
+    .text-input option {
+      background: var(--surface-elevated);
+      color: var(--ink);
+    }
+
     .env-box {
       padding: 10px 12px;
       border-radius: var(--radius-sm);
@@ -639,7 +763,7 @@
       }
     }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body>
   <div class="app-shell state-idle" id="app-shell">
     <!-- Top Status & Controls -->
@@ -718,8 +842,24 @@
       </div>
 
       <div class="subtitle-area">
+        <div class="speech-status-row" id="speech-status-row" aria-live="polite">
+          <span class="speech-badge" id="speech-badge">กำลังฟัง...</span>
+          <div class="mic-meter" aria-hidden="true">
+            <div class="mic-meter-fill" id="mic-meter-fill"></div>
+          </div>
+        </div>
+        <div class="transcript-box" id="transcript-box" aria-live="polite">
+          <p class="transcript-line" id="transcript-user-row" style="display:none;">
+            <span class="transcript-tag transcript-tag-user">คุณ</span>
+            <span class="transcript-text-user" id="transcript-user-text"></span>
+          </p>
+          <p class="transcript-line" id="transcript-ai-row" style="display:none;">
+            <span class="transcript-tag transcript-tag-ai">AI</span>
+            <span class="transcript-text-ai" id="transcript-ai-text"></span>
+          </p>
+        </div>
         <p class="subtitle-text" id="subtitle-text">สวัสดีครับ แตะปุ่มไมค์เพื่อคุยกันได้เลย</p>
-        <p class="subtitle-sub" id="subtitle-sub">โหมดทดสอบพร้อมใช้งาน • ใส่ Gemini API Key เพื่อคุยเสียงจริง</p>
+        <p class="subtitle-sub" id="subtitle-sub">โหมดสั่งงานเสียงภาษาไทยพร้อมใช้งาน • ใส่ Gemini API Key เพื่อคุยเสียงจริงแบบเรียลไทม์</p>
         <div class="error-banner" id="error-banner" role="alert"></div>
       </div>
     </main>
@@ -779,7 +919,7 @@
       <div class="field-group">
         <label class="field-label" for="model-input">โมเดลเสียง (Live API)</label>
         <input type="text" id="model-input" class="text-input" value="models/gemini-3.8-live" />
-        <p class="field-hint">ค่าเริ่มต้น: models/gemini-3.8-live (รองรับเสียง 16kHz เข้า / 24kHz ออก และสั่งเปิดแอป)</p>
+        <p class="field-hint">ค่าเริ่มต้น: models/gemini-3.8-live (หากใช้ Free Tier แนะนำ models/gemini-2.5-flash-native-audio-preview-12-2025)</p>
       </div>
 
       <div class="field-group">
@@ -848,14 +988,22 @@
       // Live API WebSocket & Audio state
       let ws = null;
       let isLive = false;
+      let isConnecting = false;
+      let isLocalVoice = false;
+      let speechRec = null;
       let audioCtx = null;
       let micStream = null;
       let micSource = null;
       let micProcessor = null;
+      let micSilentGain = null;
       let analyser = null;
       let analyserData = null;
       let nextPlayTime = 0;
       let activeAudioSources = [];
+      let userVoiceHoldUntil = 0;
+      let currentUserTranscript = '';
+      let currentAiTranscript = '';
+      let turnHandledToolCall = false;
 
       // ============================================================
       // 2. DOM References
@@ -866,6 +1014,14 @@
       const subtitleText = document.getElementById('subtitle-text');
       const subtitleSub = document.getElementById('subtitle-sub');
       const errorBanner = document.getElementById('error-banner');
+      const speechStatusRow = document.getElementById('speech-status-row');
+      const speechBadge = document.getElementById('speech-badge');
+      const micMeterFill = document.getElementById('mic-meter-fill');
+      const transcriptBox = document.getElementById('transcript-box');
+      const transcriptUserRow = document.getElementById('transcript-user-row');
+      const transcriptUserText = document.getElementById('transcript-user-text');
+      const transcriptAiRow = document.getElementById('transcript-ai-row');
+      const transcriptAiText = document.getElementById('transcript-ai-text');
 
       const eyeLGroup = document.getElementById('eye-left-group');
       const eyeRGroup = document.getElementById('eye-right-group');
@@ -951,6 +1107,55 @@
       function setSubtitle(main, sub) {
         if (typeof main === 'string') subtitleText.textContent = main;
         if (typeof sub === 'string') subtitleSub.textContent = sub;
+      }
+
+      function setSpeechIndicator(mode, text) {
+        if (!mode) {
+          speechStatusRow.classList.remove('visible');
+          speechBadge.className = 'speech-badge';
+          micMeterFill.style.width = '0%';
+          return;
+        }
+        speechStatusRow.classList.add('visible');
+        speechBadge.className = 'speech-badge ' + mode;
+        speechBadge.textContent = text;
+      }
+
+      function updateMicMeter(level) {
+        const pct = Math.max(0, Math.min(100, Math.round((Number(level) || 0) * 100)));
+        micMeterFill.style.width = pct + '%';
+      }
+
+      function setUserTranscript(text, isInterim) {
+        const cleaned = String(text || '').trim();
+        if (!cleaned) return;
+        transcriptBox.classList.add('visible');
+        transcriptUserRow.style.display = 'block';
+        transcriptUserText.textContent = cleaned;
+        transcriptUserText.classList.toggle('interim', Boolean(isInterim));
+      }
+
+      function setAiTranscript(text, append) {
+        const cleaned = String(text || '');
+        if (!cleaned.trim()) return;
+        if (append) {
+          currentAiTranscript += cleaned;
+        } else {
+          currentAiTranscript = cleaned;
+        }
+        transcriptBox.classList.add('visible');
+        transcriptAiRow.style.display = 'block';
+        transcriptAiText.textContent = currentAiTranscript.trim();
+      }
+
+      function clearTranscripts() {
+        currentUserTranscript = '';
+        currentAiTranscript = '';
+        transcriptUserText.textContent = '';
+        transcriptAiText.textContent = '';
+        transcriptUserRow.style.display = 'none';
+        transcriptAiRow.style.display = 'none';
+        transcriptBox.classList.remove('visible');
       }
 
       // ============================================================
@@ -1105,15 +1310,19 @@
 
       // 60fps animation loop for smooth audio-reactive lip-sync
       function animationLoop(now) {
-        if (isLive && analyser && analyserData && activeAudioSources.length > 0) {
-          analyser.getByteTimeDomainData(analyserData);
-          let sumSq = 0;
-          for (let i = 0; i < analyserData.length; i++) {
-            const norm = (analyserData[i] - 128) / 128;
-            sumSq += norm * norm;
+        if (isLive) {
+          if (analyser && analyserData && activeAudioSources.length > 0) {
+            analyser.getByteTimeDomainData(analyserData);
+            let sumSq = 0;
+            for (let i = 0; i < analyserData.length; i++) {
+              const norm = (analyserData[i] - 128) / 128;
+              sumSq += norm * norm;
+            }
+            const rms = Math.sqrt(sumSq / analyserData.length);
+            targetMouthVol = Math.min(1, rms * 3.8);
+          } else {
+            targetMouthVol = 0;
           }
-          const rms = Math.sqrt(sumSq / analyserData.length);
-          targetMouthVol = Math.min(1, rms * 3.8);
         } else if (isDemoSpeaking) {
           if (now < demoSpeakEndTime) {
             // Smooth syllabic wave for demo mode
@@ -1123,11 +1332,13 @@
           } else {
             isDemoSpeaking = false;
             targetMouthVol = 0;
-            setEmotion('idle');
-            setSubtitle('สวัสดีครับ แตะปุ่มไมค์เพื่อคุยกันได้เลย', 'พร้อมรับคำสั่งภาษาไทย');
+            if (!isLocalVoice) {
+              setSpeechIndicator('', '');
+              setEmotion('idle');
+              setSubtitle('สวัสดีครับ แตะปุ่มไมค์เพื่อคุยกันได้เลย', 'พร้อมรับคำสั่งภาษาไทย');
+              resetStandbyTimer();
+            }
           }
-        } else if (isLive) {
-          targetMouthVol = 0;
         }
 
         // Smooth interpolation
@@ -1139,7 +1350,7 @@
       }
 
       // ============================================================
-      // 6. Open App Bridge (Android Intent + Web Fallback)
+      // 6. Open App Bridge (Android Intent + Browser Preview Notice)
       // ============================================================
       const APP_LABELS = {
         spotify: 'Spotify',
@@ -1152,35 +1363,41 @@
         const q = String(query || '').trim();
         const label = APP_LABELS[app] || appName;
 
+        if (!APP_LABELS[app]) {
+          showError('ไม่รู้จักแอปที่สั่งเปิด: ' + appName);
+          return { ok: false, error: 'ไม่รู้จักแอป: ' + app };
+        }
+
+        showError('');
         setEmotion('happy');
-        setSubtitle(
-          `กำลังเปิด ${label}${q ? ': ' + q : ''}`,
-          window.AndroidBridge ? 'ส่งคำสั่งผ่าน Android Intent แล้ว' : 'โหมดเบราว์เซอร์ (เปิดลิงก์เว็บแทน)'
-        );
 
         // 1. Native Android WebView bridge (from MainActivity.kt)
         if (window.AndroidBridge && typeof window.AndroidBridge.openApp === 'function') {
+          setSubtitle(
+            `กำลังเปิด ${label}${q ? ': ' + q : ''}`,
+            'ส่งคำสั่งผ่าน Android Intent แล้ว'
+          );
           try {
             window.AndroidBridge.openApp(app, q);
             return { ok: true, mode: 'android_intent', app, query: q };
           } catch (err) {
             showError('ไม่สามารถเรียก AndroidBridge ได้: ' + err.message);
+            return { ok: false, mode: 'android_intent', error: err.message };
           }
         }
 
-        // 2. Web fallback for browser testing
-        const encoded = encodeURIComponent(q);
-        const webUrls = {
-          spotify: `about:invalid#zPythonSafez`,
-          youtube: `about:invalid#zPythonSafez`,
-          netflix: `about:invalid#zPythonSafez`
+        // 2. Browser / PWA preview mode (AndroidBridge is unavailable)
+        setSubtitle(
+          `รับคำสั่งเปิด ${label}${q ? ': ' + q : ''}`,
+          'โหมดเบราว์เซอร์/PWA ไม่มี AndroidBridge — ต้องรันในแอป Android WebView เพื่อยิง Intent เปิดแอปในเครื่อง'
+        );
+        return {
+          ok: false,
+          mode: 'browser_preview',
+          app,
+          query: q,
+          message: 'AndroidBridge is not available in browser/PWA mode'
         };
-
-        if (webUrls[app]) {
-          window.open(webUrls[app], '_blank', 'noopener');
-          return { ok: true, mode: 'web_fallback', app, query: q };
-        }
-        return { ok: false, error: 'ไม่รู้จักแอป: ' + app };
       }
 
       // ============================================================
@@ -1230,8 +1447,9 @@
       function base64ToInt16Array(base64) {
         const binary = atob(base64);
         const len = binary.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
+        const evenLen = len - (len % 2);
+        const bytes = new Uint8Array(evenLen);
+        for (let i = 0; i < evenLen; i++) {
           bytes[i] = binary.charCodeAt(i);
         }
         return new Int16Array(bytes.buffer);
@@ -1271,31 +1489,288 @@
         nextPlayTime = startAt + audioBuffer.duration;
 
         activeAudioSources.push(source);
+        setSpeechIndicator('ai-speaking', 'AI กำลังพูด...');
         source.onended = () => {
           activeAudioSources = activeAudioSources.filter((s) => s !== source);
-          if (activeAudioSources.length === 0 && isLive && currentEmotion !== 'happy') {
-            setEmotion('listening');
+          if (activeAudioSources.length === 0 && isLive) {
+            if (currentEmotion !== 'happy') {
+              setEmotion('listening');
+            }
+            setSpeechIndicator('listening', 'กำลังฟัง...');
           }
         };
       }
 
       // ============================================================
-      // 8. Gemini Live API WebSocket Session
+      // 8. Thai Voice Command Matcher & Local Voice Mode (No API Key)
       // ============================================================
-      async function startLiveSession() {
-        showError('');
-        exitStandbyMode();
-        clearTimeout(standbyIdleTimer);
-        const apiKey = loadSetting(STORAGE_KEY_API, '').trim();
-        const modelName = loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+      function matchAndExecuteThaiCommand(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return null;
+        const lower = text.toLowerCase();
 
-        if (!apiKey) {
+        // 1. Standby clock command
+        if (/(พักจอ|นาฬิกาพักจอ|เปิดนาฬิกา|โหมดนาฬิกา|standby)/i.test(lower)) {
+          return {
+            type: 'standby',
+            reply: 'เข้าสู่โหมดนาฬิกาพักจอให้แล้วครับ แตะหน้าจอเพื่อปลุกผมได้ตลอดเวลา',
+            run: () => {
+              setTimeout(() => {
+                if (isLocalVoice) stopLocalVoiceSession();
+                if (isLive) stopLiveSession();
+                enterStandbyMode();
+              }, 900);
+            }
+          };
+        }
+
+        // 2. Open Spotify / YouTube / Netflix
+        const appMatchers = [
+          { app: 'spotify', regex: /(spotify|สปอติฟาย|สปอตติฟาย|สปอตทิฟาย|เปิดเพลง)/i },
+          { app: 'youtube', regex: /(youtube|ยูทูบ|ยูทูป|เปิดคลิป|เปิดวิดีโอ)/i },
+          { app: 'netflix', regex: /(netflix|เน็ตฟลิกซ์|เนตฟลิก|เน็ตฟลิก|เปิดหนัง|เปิดซีรีส์|เปิดซีรี่ส์)/i }
+        ];
+
+        for (const item of appMatchers) {
+          if (item.regex.test(lower)) {
+            let query = text
+              .replace(/(ช่วย|กรุณา|ลอง|ให้หน่อย|หน่อย|ครับ|ค่ะ|นะ|เปิดแอป|เปิดแอพ|เปิดเพลง|เปิดคลิป|เปิดวิดีโอ|เปิดหนัง|เปิดซีรีส์|เปิดซีรี่ส์|เปิด|ฟังเพลง|ฟัง|ดู|ค้นหา|หา|ใน|บน|ที่|ทาง|spotify|youtube|netflix|สปอติฟาย|สปอตติฟาย|สปอตทิฟาย|ยูทูบ|ยูทูป|เน็ตฟลิกซ์|เนตฟลิก|เน็ตฟลิก)/gi, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            const label = APP_LABELS[item.app];
+            const res = openExternalApp(item.app, query);
+            const reply = res.ok
+              ? `กำลังเปิด ${label}${query ? ' ค้นหา ' + query : ''} ให้แล้วครับ`
+              : `รับคำสั่งเปิด ${label}${query ? ' ค้นหา ' + query : ''} แล้วครับ (บนเว็บเบราว์เซอร์ต้องรันผ่าน Android WebView เพื่อสลับไปเปิดแอปในเครื่อง)`;
+            return { type: 'open_app', app: item.app, query, reply };
+          }
+        }
+
+        // 3. Emotion commands
+        if (/(ดีใจ|ยิ้ม|อารมณ์ดี|หัวเราะ|happy)/i.test(lower)) {
+          setEmotion('happy');
+          return { type: 'emotion', emotion: 'happy', reply: 'เปลี่ยนเป็นหน้าดีใจให้แล้วครับ!' };
+        }
+        if (/(ง่วง|นอน|หลับ|sleepy)/i.test(lower)) {
+          setEmotion('sleepy');
+          return { type: 'emotion', emotion: 'sleepy', reply: 'ง่วงนอนแล้วครับ ฝันดีนะครับ' };
+        }
+        if (/(กำลังคิด|ทำหน้าคิด|สงสัย|thinking)/i.test(lower)) {
+          setEmotion('thinking');
+          return { type: 'emotion', emotion: 'thinking', reply: 'กำลังคิดอยู่ครับ...' };
+        }
+        if (/(ทำหน้าปกติ|หน้าปกติ|กลับมาปกติ|idle)/i.test(lower)) {
+          setEmotion('idle');
+          return { type: 'emotion', emotion: 'idle', reply: 'กลับมาหน้าปกติแล้วครับ' };
+        }
+
+        return null;
+      }
+
+      function speakLocalThaiReply(text, onDone) {
+        setAiTranscript(text, false);
+        setSubtitle(text, 'AI กำลังตอบกลับ');
+        setSpeechIndicator('ai-speaking', 'AI กำลังพูด...');
+        isDemoSpeaking = true;
+        const estDuration = Math.max(1600, Math.min(6000, text.length * 75));
+        demoSpeakEndTime = performance.now() + estDuration;
+
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          isDemoSpeaking = false;
+          targetMouthVol = 0;
+          if (isLocalVoice) {
+            setSpeechIndicator('listening', 'กำลังฟัง...');
+            if (currentEmotion !== 'happy' && currentEmotion !== 'sleepy' && currentEmotion !== 'thinking') {
+              setEmotion('listening');
+            }
+          }
+          if (typeof onDone === 'function') onDone();
+        };
+
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'th-TH';
+            utter.rate = 1.05;
+            utter.onend = finish;
+            utter.onerror = finish;
+            window.speechSynthesis.speak(utter);
+            setTimeout(finish, estDuration + 1500);
+            return;
+          }
+        } catch (e) {}
+
+        setTimeout(finish, estDuration);
+      }
+
+      function startLocalVoiceSession() {
+        const SpeechRecClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecClass) {
           openSettings();
-          showError('กรุณาใส่ Gemini API Key ก่อนเริ่มคุยด้วยเสียง หรือกด "ทดสอบ" เพื่อลองเล่นหน้าจอ');
+          showError('เบราว์เซอร์นี้ไม่รองรับการรับเสียงในเครื่อง กรุณาใส่ Gemini API Key เพื่อคุยเสียงผ่าน Gemini Live API');
           return;
         }
 
+        showError('');
+        stopDemoSpeech();
+        exitStandbyMode();
+        clearTimeout(standbyIdleTimer);
+        clearTranscripts();
+
+        isLocalVoice = true;
+        updateMicButtonUI(true);
+        setConnectionStatus('connected', 'รับเสียงภาษาไทย');
+        setEmotion('listening');
+        setSpeechIndicator('listening', 'กำลังฟัง...');
+        setSubtitle('กำลังฟังอยู่ครับ พูดคำสั่งภาษาไทยได้เลย', 'ลองพูดว่า "เปิด Spotify เพลงชิลๆ", "ทำหน้าดีใจ" หรือ "พักจอ"');
+
+        try {
+          speechRec = new SpeechRecClass();
+          speechRec.lang = 'th-TH';
+          speechRec.continuous = true;
+          speechRec.interimResults = true;
+
+          speechRec.onstart = () => {
+            if (!isLocalVoice) return;
+            setSpeechIndicator('listening', 'กำลังฟัง...');
+            updateMicMeter(0.18);
+          };
+
+          speechRec.onspeechstart = () => {
+            if (!isLocalVoice) return;
+            setSpeechIndicator('user-speaking', 'คุณกำลังพูด...');
+            updateMicMeter(0.75);
+          };
+
+          speechRec.onspeechend = () => {
+            if (!isLocalVoice) return;
+            updateMicMeter(0.1);
+          };
+
+          speechRec.onresult = (event) => {
+            if (!isLocalVoice) return;
+            let interimText = '';
+            let finalText = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const seg = event.results[i][0] ? event.results[i][0].transcript : '';
+              if (event.results[i].isFinal) {
+                finalText += seg;
+              } else {
+                interimText += seg;
+              }
+            }
+
+            if (interimText.trim()) {
+              setSpeechIndicator('user-speaking', 'คุณกำลังพูด...');
+              setUserTranscript(interimText, true);
+              updateMicMeter(0.65 + Math.random() * 0.3);
+            }
+
+            if (finalText.trim()) {
+              const spoken = finalText.trim();
+              currentUserTranscript = spoken;
+              setUserTranscript(spoken, false);
+              updateMicMeter(0.15);
+
+              const matched = matchAndExecuteThaiCommand(spoken);
+              if (matched) {
+                speakLocalThaiReply(matched.reply, matched.run);
+              } else {
+                speakLocalThaiReply(
+                  `ได้ยินว่า "${spoken}" ครับ ตอนนี้อยู่ในโหมดคำสั่งในเครื่อง หากต้องการคุยโต้ตอบอัจฉริยะให้ใส่ Gemini API Key ในตั้งค่า API ครับ`
+                );
+              }
+            }
+          };
+
+          speechRec.onerror = (event) => {
+            if (!isLocalVoice) return;
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+              stopLocalVoiceSession();
+              showError('ไม่ได้รับสิทธิ์ใช้ไมโครโฟน กรุณาอนุญาตการใช้ไมโครโฟนก่อนครับ');
+              setConnectionStatus('error', 'ไม่ได้รับสิทธิ์ไมค์');
+            } else if (event.error === 'no-speech') {
+              setSpeechIndicator('listening', 'กำลังฟัง...');
+              updateMicMeter(0.05);
+            } else if (event.error !== 'aborted') {
+              showError('การรับเสียงขัดข้อง (' + event.error + ') ลองแตะปุ่มไมค์ใหม่อีกครั้งครับ');
+            }
+          };
+
+          speechRec.onend = () => {
+            // Auto-restart continuous listening while user hasn't pressed stop
+            if (isLocalVoice) {
+              try {
+                speechRec.start();
+              } catch (e) {
+                stopLocalVoiceSession();
+              }
+            }
+          };
+
+          speechRec.start();
+        } catch (err) {
+          stopLocalVoiceSession();
+          showError('ไม่สามารถเริ่มรับเสียงได้: ' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      function stopLocalVoiceSession() {
+        isLocalVoice = false;
+        stopDemoSpeech();
+        if (speechRec) {
+          try {
+            speechRec.onend = null;
+            speechRec.onerror = null;
+            speechRec.onresult = null;
+            speechRec.stop();
+          } catch (e) {}
+          speechRec = null;
+        }
+        updateMicButtonUI(false);
+        setSpeechIndicator('', '');
+        setConnectionStatus('', 'พร้อมใช้งาน');
+        setEmotion('idle');
+        setSubtitle('แตะปุ่มไมค์เพื่อเริ่มคุยใหม่ได้เลยครับ', 'พร้อมรับคำสั่งภาษาไทย');
+        resetStandbyTimer();
+      }
+
+      // ============================================================
+      // 9. Gemini Live API WebSocket Session
+      // ============================================================
+      async function startLiveSession() {
+        if (isLive || isConnecting || isLocalVoice) return;
+
+        showError('');
+        stopDemoSpeech();
+        exitStandbyMode();
+        clearTimeout(standbyIdleTimer);
+
+        const apiKey = loadSetting(STORAGE_KEY_API, '').trim();
+        const modelName = loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+
+        // If no Gemini API Key is set, start Local Thai Voice Command Mode immediately
+        if (!apiKey) {
+          startLocalVoiceSession();
+          return;
+        }
+
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+          showError('ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาเปิดเว็บผ่าน HTTPS หรือรันในแอป Android WebView');
+          setConnectionStatus('error', 'ไม่รองรับไมโครโฟน');
+          return;
+        }
+
+        isConnecting = true;
+        turnHandledToolCall = false;
+        clearTranscripts();
+        updateMicButtonUI(true);
         setConnectionStatus('connecting', 'กำลังเชื่อมต่อ...');
+        setSpeechIndicator('thinking', 'กำลังเชื่อมต่อ Gemini Live...');
         setEmotion('thinking');
         setSubtitle('กำลังเชื่อมต่อ Gemini Live...', 'ขออนุญาตใช้ไมโครโฟน');
 
@@ -1324,6 +1799,12 @@
             }
           });
 
+          // If user cancelled while waiting for mic permission
+          if (!isConnecting) {
+            stopLiveSession();
+            return;
+          }
+
           // Open WebSocket to Gemini Live API (BidiGenerateContent)
           const wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='
             + encodeURIComponent(apiKey);
@@ -1331,17 +1812,30 @@
           ws = new WebSocket(wsUrl);
 
           ws.onopen = () => {
+            const fullModel = modelName.startsWith('models/') ? modelName : 'models/' + modelName;
+            const generationConfig = {
+              responseModalities: ['AUDIO']
+            };
+            // Gemini 3.8 Live & 4 Live support BCP-47 languageCode conditioning
+            if (/gemini-(3\.8|4)-live/i.test(fullModel)) {
+              generationConfig.speechConfig = {
+                languageCode: 'th-TH'
+              };
+            }
+
             const setupPayload = {
               setup: {
-                model: modelName.startsWith('models/') ? modelName : 'models/' + modelName,
-                generationConfig: {
-                  responseModalities: ['AUDIO']
-                },
+                model: fullModel,
+                generationConfig: generationConfig,
+                inputAudioTranscription: {},
+                outputAudioTranscription: {},
                 systemInstruction: {
                   parts: [{
                     text: 'คุณคือผู้ช่วย AI ส่วนตัวที่น่ารัก เป็นกันเอง พูดคุยภาษาไทยอย่างเป็นธรรมชาติ กระชับ และสุภาพ '
-                      + 'เมื่อผู้ใช้สั่งเปิดเพลง วิดีโอ หรือหนังใน Spotify, YouTube หรือ Netflix ให้เรียกใช้ฟังก์ชัน open_app ทันทีพร้อมคำค้นหา '
-                      + 'และสามารถเรียกใช้ฟังก์ชัน set_emotion เพื่อเปลี่ยนสีหน้า (idle, happy, thinking, sleepy) ให้เข้ากับอารมณ์ของบทสนทนาได้'
+                      + 'กฎสำคัญในการทำตามคำสั่ง: '
+                      + '1) เมื่อผู้ใช้สั่งเปิดเพลง วิดีโอ หนัง หรือพูดถึง Spotify, YouTube หรือ Netflix ต้องเรียกใช้ฟังก์ชัน open_app ทันทีพร้อมคำค้นหา ห้ามแค่รับปากโดยไม่เรียกฟังก์ชัน '
+                      + '2) เมื่อผู้ใช้สั่งเปลี่ยนสีหน้าหรืออารมณ์ (เช่น ดีใจ ยิ้ม ง่วงนอน กำลังคิด ปกติ) ต้องเรียกใช้ฟังก์ชัน set_emotion ทันที '
+                      + '3) เมื่อผู้ใช้สั่งพักหน้าจอหรือเปิดนาฬิกาพักจอ ต้องเรียกใช้ฟังก์ชัน standby_clock ทันที'
                   }]
                 },
                 tools: [{
@@ -1367,7 +1861,7 @@
                     },
                     {
                       name: 'set_emotion',
-                      description: 'เปลี่ยนอารมณ์ใบหน้าของผู้ช่วย AI ให้ตรงกับบทสนทนา',
+                      description: 'เปลี่ยนอารมณ์ใบหน้าของผู้ช่วย AI ให้ตรงกับคำสั่งหรือบทสนทนา',
                       parameters: {
                         type: 'OBJECT',
                         properties: {
@@ -1378,6 +1872,14 @@
                           }
                         },
                         required: ['emotion']
+                      }
+                    },
+                    {
+                      name: 'standby_clock',
+                      description: 'เปลี่ยนหน้าจอเข้าสู่โหมดนาฬิกาพักจอ (Standby Clock) ตามคำสั่งผู้ใช้',
+                      parameters: {
+                        type: 'OBJECT',
+                        properties: {}
                       }
                     }
                   ]
@@ -1401,36 +1903,87 @@
 
             // Setup completed -> start streaming microphone PCM 16kHz
             if (msg.setupComplete) {
+              isConnecting = false;
               isLive = true;
               updateMicButtonUI(true);
               setConnectionStatus('connected', 'เชื่อมต่อแล้ว');
+              setSpeechIndicator('listening', 'กำลังฟัง...');
               setEmotion('listening');
-              setSubtitle('กำลังฟังอยู่ครับ พูดภาษาไทยได้เลย', 'ลองพูดว่า "เปิดเพลงชิลๆ ใน Spotify"');
+              setSubtitle('กำลังฟังอยู่ครับ พูดภาษาไทยได้เลย', 'ลองพูดว่า "เปิดเพลงชิลๆ ใน Spotify" หรือ "ทำหน้าดีใจ"');
               startMicStreaming();
               return;
             }
 
-            // Server interrupted (user spoke over AI)
-            if (msg.serverContent && msg.serverContent.interrupted) {
-              stopAllPlayback();
-              setEmotion('listening');
-              return;
-            }
+            if (msg.serverContent) {
+              const sc = msg.serverContent;
 
-            // Audio / text response parts from Gemini
-            if (msg.serverContent && msg.serverContent.modelTurn && Array.isArray(msg.serverContent.modelTurn.parts)) {
-              for (const part of msg.serverContent.modelTurn.parts) {
-                if (part.inlineData && part.inlineData.data && String(part.inlineData.mimeType || '').startsWith('audio/pcm')) {
-                  enqueuePcm24kAudio(part.inlineData.data);
+              // Server interrupted (user spoke over AI)
+              if (sc.interrupted) {
+                stopAllPlayback();
+                currentAiTranscript = '';
+                setEmotion('listening');
+                setSpeechIndicator('user-speaking', 'คุณกำลังพูด...');
+                return;
+              }
+
+              // Live interim user speech transcription
+              if (sc.interimInputTranscription && sc.interimInputTranscription.text) {
+                setSpeechIndicator('user-speaking', 'คุณกำลังพูด...');
+                setUserTranscript(sc.interimInputTranscription.text, true);
+              }
+
+              // Finalized user speech transcription
+              if (sc.inputTranscription && sc.inputTranscription.text) {
+                const piece = sc.inputTranscription.text;
+                currentUserTranscript = (currentUserTranscript + ' ' + piece).replace(/\s+/g, ' ').trim();
+                setUserTranscript(currentUserTranscript, false);
+                setSpeechIndicator('thinking', 'กำลังคิด...');
+                if (activeAudioSources.length === 0) {
+                  setEmotion('thinking');
                 }
-                if (part.text) {
-                  setSubtitle(part.text, 'กำลังตอบกลับ...');
+              }
+
+              // Live AI output speech transcription
+              if (sc.outputTranscription && sc.outputTranscription.text) {
+                setAiTranscript(sc.outputTranscription.text, true);
+                setSpeechIndicator('ai-speaking', 'AI กำลังพูด...');
+              }
+
+              // Audio / text response parts from Gemini
+              if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+                for (const part of sc.modelTurn.parts) {
+                  if (part.inlineData && part.inlineData.data && String(part.inlineData.mimeType || '').startsWith('audio/pcm')) {
+                    enqueuePcm24kAudio(part.inlineData.data);
+                  }
+                  if (part.text) {
+                    setAiTranscript(part.text, true);
+                  }
+                }
+              }
+
+              // Turn complete -> safety-net Thai command check if Gemini skipped toolCall
+              if (sc.turnComplete) {
+                if (!turnHandledToolCall && currentUserTranscript) {
+                  const fallbackCmd = matchAndExecuteThaiCommand(currentUserTranscript);
+                  if (fallbackCmd && typeof fallbackCmd.run === 'function') {
+                    fallbackCmd.run();
+                  }
+                }
+                turnHandledToolCall = false;
+                currentUserTranscript = '';
+                currentAiTranscript = '';
+                if (activeAudioSources.length === 0 && isLive) {
+                  if (currentEmotion === 'thinking') {
+                    setEmotion('listening');
+                  }
+                  setSpeechIndicator('listening', 'กำลังฟัง...');
                 }
               }
             }
 
-            // Tool calls (open_app / set_emotion)
+            // Tool calls (open_app / set_emotion / standby_clock)
             if (msg.toolCall && Array.isArray(msg.toolCall.functionCalls)) {
+              turnHandledToolCall = true;
               const responses = [];
               for (const call of msg.toolCall.functionCalls) {
                 const args = call.args || {};
@@ -1441,6 +1994,12 @@
                 } else if (call.name === 'set_emotion') {
                   setEmotion(args.emotion || 'idle');
                   result = { status: 'ok', emotion: args.emotion };
+                } else if (call.name === 'standby_clock') {
+                  result = { status: 'ok', mode: 'standby_clock' };
+                  setTimeout(() => {
+                    stopLiveSession();
+                    enterStandbyMode();
+                  }, 1200);
                 }
 
                 responses.push({
@@ -1466,8 +2025,13 @@
           ws.onclose = (ev) => {
             const wasLive = isLive;
             stopLiveSession();
-            if (ev.code !== 1000 && !wasLive) {
-              showError(`การเชื่อมต่อถูกปิด (รหัส ${ev.code}) กรุณาตรวจสอบ API Key หรือชื่อโมเดล`);
+            if (ev.code !== 1000) {
+              setConnectionStatus('error', 'การเชื่อมต่อขาดหาย');
+              showError(
+                wasLive
+                  ? `การเชื่อมต่อถูกตัดกลางคัน (รหัส ${ev.code}) แตะปุ่มไมค์เพื่อเชื่อมต่อใหม่`
+                  : `การเชื่อมต่อถูกปิด (รหัส ${ev.code}) กรุณาตรวจสอบ API Key หรือลองเปลี่ยนโมเดลเป็น models/gemini-2.5-flash-native-audio-preview-12-2025`
+              );
             }
           };
         } catch (err) {
@@ -1490,6 +2054,24 @@
         micProcessor.onaudioprocess = (e) => {
           if (!isLive || !ws || ws.readyState !== WebSocket.OPEN) return;
           const inputData = e.inputBuffer.getChannelData(0);
+
+          // Live mic RMS level for real-time visual speaking indicator
+          let sumSq = 0;
+          for (let i = 0; i < inputData.length; i++) {
+            sumSq += inputData[i] * inputData[i];
+          }
+          const rms = Math.sqrt(sumSq / inputData.length);
+          const meterVal = Math.min(1, rms * 6.5);
+          updateMicMeter(meterVal);
+
+          const now = performance.now();
+          if (rms > 0.025 && activeAudioSources.length === 0) {
+            userVoiceHoldUntil = now + 650;
+            setSpeechIndicator('user-speaking', 'คุณกำลังพูด...');
+          } else if (now > userVoiceHoldUntil && activeAudioSources.length === 0 && currentEmotion === 'listening') {
+            setSpeechIndicator('listening', 'กำลังฟัง...');
+          }
+
           const downsampled = downsampleBuffer(inputData, audioCtx.sampleRate, 16000);
           const pcmBytes = floatTo16BitPCM(downsampled);
           const base64Audio = uint8ToBase64(pcmBytes);
@@ -1506,25 +2088,32 @@
 
         micSource.connect(micProcessor);
         // Connect to destination with zero gain to keep processor running without echo
-        const silentGain = audioCtx.createGain();
-        silentGain.gain.value = 0;
-        micProcessor.connect(silentGain);
-        silentGain.connect(audioCtx.destination);
+        micSilentGain = audioCtx.createGain();
+        micSilentGain.gain.value = 0;
+        micProcessor.connect(micSilentGain);
+        micSilentGain.connect(audioCtx.destination);
       }
 
       function stopLiveSession() {
+        isConnecting = false;
         isLive = false;
+        turnHandledToolCall = false;
         updateMicButtonUI(false);
         stopAllPlayback();
+        setSpeechIndicator('', '');
 
         if (micProcessor) {
           try { micProcessor.disconnect(); } catch (e) {}
           micProcessor.onaudioprocess = null;
           micProcessor = null;
         }
+        if (micSilentGain) {
+          try { micSilentGain.disconnect(); } catch (e) {}
+          micSilentGain = null;
+        }
         if (micSource) {
           try { micSource.disconnect(); } catch (e) {}
-          micSource = null.
+          micSource = null;
         }
         if (micStream) {
           micStream.getTracks().forEach((t) => t.stop());
@@ -1564,11 +2153,24 @@
       // ============================================================
       // 9. Demo Speaking Simulation (Works Offline / No API Key)
       // ============================================================
+      function stopDemoSpeech() {
+        if (!isDemoSpeaking) return;
+        isDemoSpeaking = false;
+        targetMouthVol = 0;
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (e) {}
+      }
+
       function runDemoSpeech() {
-        if (isLive) return;
+        if (isLive || isConnecting || isLocalVoice) return;
         showError('');
         const phrase = 'สวัสดีครับ ผมพร้อมช่วยเปิดเพลง Spotify YouTube และ Netflix ให้คุณแล้วครับ';
         setEmotion('happy');
+        setSpeechIndicator('ai-speaking', 'AI กำลังพูด...');
+        setAiTranscript(phrase, false);
         setSubtitle(phrase, 'กำลังจำลองการขยับปากตามเสียงพูด');
         isDemoSpeaking = true;
         demoSpeakEndTime = performance.now() + 3400;
@@ -1631,7 +2233,7 @@
       }
 
       function enterStandbyMode() {
-        if (isStandby || isLive || isDemoSpeaking || settingsModal.classList.contains('open')) {
+        if (isStandby || isLive || isConnecting || isLocalVoice || isDemoSpeaking || settingsModal.classList.contains('open')) {
           return;
         }
         isStandby = true;
@@ -1656,8 +2258,8 @@
       function resetStandbyTimer() {
         clearTimeout(standbyIdleTimer);
         const timeoutSec = getStandbyTimeoutSec();
-        if (timeoutSec <= 0 || isLive || isStandby || settingsModal.classList.contains('open')) {
-          return.
+        if (timeoutSec <= 0 || isLive || isConnecting || isLocalVoice || isStandby || settingsModal.classList.contains('open')) {
+          return;
         }
         standbyIdleTimer = setTimeout(() => {
           enterStandbyMode();
@@ -1677,7 +2279,8 @@
       });
 
       standbyNowBtn.addEventListener('click', () => {
-        if (isLive) return.
+        if (isLive || isConnecting || isLocalVoice) return;
+        stopDemoSpeech();
         enterStandbyMode();
       });
 
@@ -1732,6 +2335,12 @@
         if (e.target === settingsModal) closeSettings();
       });
 
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && settingsModal.classList.contains('open')) {
+          closeSettings();
+        }
+      });
+
       saveSettingsBtn.addEventListener('click', () => {
         const key = apiKeyInput.value.trim();
         const model = modelInput.value.trim() || DEFAULT_MODEL;
@@ -1754,18 +2363,22 @@
       });
 
       micBtn.addEventListener('click', () => {
-        if (isLive) {
+        if (isLive || isConnecting) {
           stopLiveSession();
+        } else if (isLocalVoice) {
+          stopLocalVoiceSession();
         } else {
           startLiveSession();
         }
       });
 
-      // Tapping the face toggles live session if API key exists, otherwise runs friendly demo reaction
+      // Tapping the face toggles live/local voice session, or runs friendly demo reaction
       faceStage.addEventListener('click', () => {
-        if (isLive) {
+        if (isLive || isConnecting) {
           stopLiveSession();
-        } else if (loadSetting(STORAGE_KEY_API, '').trim()) {
+        } else if (isLocalVoice) {
+          stopLocalVoiceSession();
+        } else if (loadSetting(STORAGE_KEY_API, '').trim() || window.SpeechRecognition || window.webkitSpeechRecognition) {
           startLiveSession();
         } else {
           runDemoSpeech();
@@ -1774,6 +2387,7 @@
 
       document.querySelectorAll('[data-emotion]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          stopDemoSpeech();
           setEmotion(btn.dataset.emotion);
           setSubtitle('แสดงอารมณ์: ' + EMOTION_THEMES[btn.dataset.emotion].label, 'แตะปุ่มไมค์เพื่อคุยเสียงจริง');
         });
@@ -1843,7 +2457,7 @@
 
           return canvas.toDataURL('image/png');
         } catch (e) {
-          return null.
+          return null;
         }
       }
 
@@ -1883,17 +2497,19 @@
       }
 
       async function requestScreenWakeLock() {
-        if (!('wakeLock' in navigator) || !navigator.wakeLock || document.visibilityState !== 'visible') {
-          return.
+        if (wakeLockActive || wakeLockSentinel || !('wakeLock' in navigator) || !navigator.wakeLock || document.visibilityState !== 'visible') {
+          return;
         }
         try {
           wakeLockSentinel = await navigator.wakeLock.request('screen');
           wakeLockActive = true;
           wakeLockSentinel.addEventListener('release', () => {
             wakeLockActive = false;
+            wakeLockSentinel = null;
           });
         } catch (e) {
-          wakeLockActive = false.
+          wakeLockActive = false;
+          wakeLockSentinel = null;
         }
       }
 
@@ -1908,19 +2524,19 @@
         });
 
         installPwaBtn.addEventListener('click', async () => {
-          if (!deferredInstallPrompt) return.
+          if (!deferredInstallPrompt) return;
           deferredInstallPrompt.prompt();
           try {
             await deferredInstallPrompt.userChoice;
           } catch (e) {}
-          deferredInstallPrompt = null.
-          installPwaBtn.style.display = 'none'.
+          deferredInstallPrompt = null;
+          installPwaBtn.style.display = 'none';
         });
 
         window.addEventListener('appinstalled', () => {
-          deferredInstallPrompt = null.
-          installPwaBtn.style.display = 'none'.
-          setSubtitle('ติดตั้งเป็นแอป PWA บนหน้าจอหลักเรียบร้อยแล้ว', 'พร้อมใช้งานเต็มหน้าจอ').
+          deferredInstallPrompt = null;
+          installPwaBtn.style.display = 'none';
+          setSubtitle('ติดตั้งเป็นแอป PWA บนหน้าจอหลักเรียบร้อยแล้ว', 'พร้อมใช้งานเต็มหน้าจอ');
         });
 
         // Keep screen awake in PWA mode (re-acquire when returning to tab)
