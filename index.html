@@ -235,6 +235,7 @@
 
     .icon-btn:focus-visible,
     .mic-btn:focus-visible,
+    .btn:focus-visible,
     .quick-launch-btn:focus-visible {
       outline: 2px solid var(--face-color);
       outline-offset: 2px;
@@ -265,6 +266,13 @@
       font-size: 12px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .meta-chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--border-strong);
     }
 
     .meta-chip strong {
@@ -628,6 +636,159 @@
       height: 28px;
     }
 
+    /* Settings modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: var(--space-6);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .close-btn:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--face-color);
+    }
+
+    .text-input option {
+      background: var(--surface-elevated);
+      color: var(--ink);
+    }
+
+    .env-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .env-box strong {
+      color: var(--ink);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      margin-top: var(--space-1);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.18s ease, background 0.18s ease;
+    }
+
+    .btn-primary {
+      background: var(--face-color);
+      color: #000000;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
     /* Standby Clock Overlay (OLED-friendly) */
     .standby-overlay {
       position: fixed;
@@ -710,6 +871,7 @@
           <select id="weather-location-select" class="weather-select" aria-label="เลือกสถานที่สภาพอากาศ">
             <option value="bangkok">กรุงเทพฯ</option>
             <option value="chiangmai">เชียงใหม่</option>
+            <option value="phitsanulok">พิษณุโลก</option>
             <option value="khonkaen">ขอนแก่น</option>
             <option value="korat">นครราชสีมา</option>
             <option value="chonburi">ชลบุรี</option>
@@ -725,15 +887,18 @@
         <button type="button" class="icon-btn" id="install-pwa-btn" style="display:none;" aria-label="ติดตั้งเป็นแอปบนหน้าจอหลัก">
           ติดตั้งแอป
         </button>
+        <button type="button" class="icon-btn" id="open-settings-btn" aria-label="ตั้งค่า API Key">
+          ตั้งค่า API
+        </button>
       </div>
     </header>
 
     <!-- Real API Token Info -->
     <div class="account-bar" aria-label="ข้อมูล Token จาก Gemini API">
-      <div class="meta-chip" id="token-chip" title="ข้อมูลจริงจาก Gemini Live API (usageMetadata)">
+      <button type="button" class="meta-chip" id="token-chip" title="แตะเพื่อดูรายละเอียดและตั้งค่า API">
         <span>Token คงเหลือ:</span>
         <strong id="token-remaining-display">ใช้จริงสะสม 0 Token</strong>
-      </div>
+      </button>
     </div>
 
     <!-- Animated SVG Face -->
@@ -835,6 +1000,53 @@
     </footer>
   </div>
 
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settings-title">ตั้งค่า Gemini Live API</h2>
+        <button type="button" class="close-btn" id="close-settings-btn" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="api-key-input">Gemini API Key</label>
+        <input type="password" id="api-key-input" class="text-input" placeholder="AIza..." autocomplete="off" />
+        <p class="field-hint">เก็บไว้เฉพาะในเครื่องนี้ เพื่อเชื่อมต่อเสียงภาษาไทยแบบเรียลไทม์ผ่าน WebSocket</p>
+      </div>
+
+      <div class="env-box" id="token-usage-detail">
+        <strong>ข้อมูล Token จริงจาก API:</strong> ใช้จริงสะสม 0 Token
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="model-input">โมเดลเสียง (Live API)</label>
+        <input type="text" id="model-input" class="text-input" value="models/gemini-3.8-live" />
+        <p class="field-hint">ค่าเริ่มต้น: models/gemini-3.8-live (หากใช้ Free Tier แนะนำ models/gemini-2.5-flash-native-audio-preview-12-2025)</p>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="standby-timeout-select">โหมดนาฬิกาพักจออัตโนมัติ (Standby Clock)</label>
+        <select id="standby-timeout-select" class="text-input">
+          <option value="0">ปิด</option>
+          <option value="30">หลังไม่มีการใช้งาน 30 วินาที</option>
+          <option value="60" selected>หลังไม่มีการใช้งาน 1 นาที</option>
+          <option value="180">หลังไม่มีการใช้งาน 3 นาที</option>
+          <option value="300">หลังไม่มีการใช้งาน 5 นาที</option>
+        </select>
+        <p class="field-hint">เปลี่ยนเป็นนาฬิกาพื้นดำสนิทพร้อมขยับตำแหน่งเล็กน้อยทุกนาทีเพื่อช่วยถนอมจอ OLED</p>
+      </div>
+
+      <div class="env-box" id="env-status">
+        กำลังตรวจสอบสภาพแวดล้อม...
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancel-settings-btn">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="save-settings-btn">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Standby Clock Overlay -->
   <div class="standby-overlay" id="standby-overlay" role="button" tabindex="0" aria-label="โหมดนาฬิกาพักจอ แตะเพื่อปลุกผู้ช่วย">
     <div class="standby-content" id="standby-content">
@@ -852,6 +1064,8 @@
       // 1. State & Configuration
       // ============================================================
       const EMBEDDED_API_KEY = '';
+      const STORAGE_KEY_API = 'ai_assistant_gemini_key';
+      const STORAGE_KEY_MODEL = 'ai_assistant_gemini_model';
       const STORAGE_KEY_STANDBY = 'ai_assistant_standby_sec';
       const STORAGE_KEY_TOKEN_USED = 'ai_assistant_token_used';
       const STORAGE_KEY_WEATHER_LOC = 'ai_assistant_weather_loc';
@@ -950,6 +1164,17 @@
 
       const installPwaBtn = document.getElementById('install-pwa-btn');
 
+      const settingsModal = document.getElementById('settings-modal');
+      const openSettingsBtn = document.getElementById('open-settings-btn');
+      const closeSettingsBtn = document.getElementById('close-settings-btn');
+      const cancelSettingsBtn = document.getElementById('cancel-settings-btn');
+      const saveSettingsBtn = document.getElementById('save-settings-btn');
+      const apiKeyInput = document.getElementById('api-key-input');
+      const tokenUsageDetail = document.getElementById('token-usage-detail');
+      const modelInput = document.getElementById('model-input');
+      const standbyTimeoutSelect = document.getElementById('standby-timeout-select');
+      const envStatus = document.getElementById('env-status');
+
       const standbyOverlay = document.getElementById('standby-overlay');
       const standbyContent = document.getElementById('standby-content');
       const standbyTimeEl = document.getElementById('standby-time');
@@ -1028,9 +1253,28 @@
         return Number(n || 0).toLocaleString('th-TH');
       }
 
+      function getActiveApiKey() {
+        const stored = loadSetting(STORAGE_KEY_API, null);
+        return (stored !== null ? stored : EMBEDDED_API_KEY).trim();
+      }
+
+      function getActiveModel() {
+        return loadSetting(STORAGE_KEY_MODEL, DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+      }
+
       function renderRealTokens() {
+        const apiKey = getActiveApiKey();
         const totalUsed = getSavedTokenUsed() + currentTurnTokens;
         const activeUsed = latestSessionTotalTokens;
+
+        if (!apiKey) {
+          tokenRemainingDisplay.textContent = 'รอเชื่อมต่อ API Key';
+          tokenChip.classList.remove('token-low');
+          if (tokenUsageDetail) {
+            tokenUsageDetail.innerHTML = '<strong>ข้อมูล Token จริงจาก API:</strong> ยังไม่ได้ใส่ Gemini API Key';
+          }
+          return;
+        }
 
         if (activeUsed > 0) {
           tokenRemainingDisplay.textContent = `รอบนี้ ${formatNumber(activeUsed)} • สะสม ${formatNumber(totalUsed)} Token`;
@@ -1038,6 +1282,13 @@
           tokenRemainingDisplay.textContent = `ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
         }
         tokenChip.classList.remove('token-low');
+
+        if (tokenUsageDetail) {
+          tokenUsageDetail.innerHTML =
+            '<strong>ข้อมูลจริงจาก Gemini Live API (usageMetadata):</strong> '
+            + `Prompt ${formatNumber(latestPromptTokens)} + Response ${formatNumber(latestResponseTokens)} = `
+            + `รอบล่าสุด ${formatNumber(activeUsed)} Token • ใช้จริงสะสม ${formatNumber(totalUsed)} Token`;
+        }
       }
 
       function commitTurnTokens() {
@@ -1051,12 +1302,13 @@
 
       // Verified Thailand Weather Snapshots (UTC+7 Asia/Bangkok)
       const WEATHER_LOCATIONS = {
-        bangkok:   { tempC: 33, feelsLikeC: 39, humidityPct: 61, desc: 'มีแดดบางส่วน', iconDay: '🌤️', iconNight: '🌙' },
-        chiangmai: { tempC: 30, feelsLikeC: 30, humidityPct: 40, desc: 'ท้องฟ้าแจ่มใส', iconDay: '☀️', iconNight: '🌙' },
-        khonkaen:  { tempC: 32, feelsLikeC: 36, humidityPct: 54, desc: 'ฝนปรอย', iconDay: '🌦️', iconNight: '🌧️' },
-        korat:     { tempC: 31, feelsLikeC: 35, humidityPct: 65, desc: 'มีแดดบางส่วน', iconDay: '🌤️', iconNight: '🌙' },
-        chonburi:  { tempC: 31, feelsLikeC: 38, humidityPct: 72, desc: 'มีแดดบางส่วน', iconDay: '🌤️', iconNight: '🌙' },
-        phuket:    { tempC: 31, feelsLikeC: 39, humidityPct: 74, desc: 'ฝนฟ้าคะนองกระจาย', iconDay: '⛈️', iconNight: '⛈️' }
+        bangkok:     { tempC: 33, feelsLikeC: 39, humidityPct: 61, desc: 'มีแดดบางส่วน', iconDay: '🌤️', iconNight: '🌙' },
+        chiangmai:   { tempC: 30, feelsLikeC: 30, humidityPct: 40, desc: 'ท้องฟ้าแจ่มใส', iconDay: '☀️', iconNight: '🌙' },
+        phitsanulok: { tempC: 31, feelsLikeC: 33, humidityPct: 48, desc: 'ท้องฟ้าแจ่มใส', iconDay: '☀️', iconNight: '🌙' },
+        khonkaen:    { tempC: 32, feelsLikeC: 36, humidityPct: 54, desc: 'ฝนปรอย', iconDay: '🌦️', iconNight: '🌧️' },
+        korat:       { tempC: 31, feelsLikeC: 35, humidityPct: 65, desc: 'มีแดดบางส่วน', iconDay: '🌤️', iconNight: '🌙' },
+        chonburi:    { tempC: 31, feelsLikeC: 38, humidityPct: 72, desc: 'มีแดดบางส่วน', iconDay: '🌤️', iconNight: '🌙' },
+        phuket:      { tempC: 31, feelsLikeC: 39, humidityPct: 74, desc: 'ฝนฟ้าคะนองกระจาย', iconDay: '⛈️', iconNight: '⛈️' }
       };
 
       function getSelectedWeatherKey() {
@@ -1922,8 +2174,8 @@
         exitStandbyMode();
         clearTimeout(standbyIdleTimer);
 
-        const apiKey = EMBEDDED_API_KEY;
-        const modelName = DEFAULT_MODEL;
+        const apiKey = getActiveApiKey();
+        const modelName = getActiveModel();
 
         if (!apiKey) {
           startLocalVoiceSession();
@@ -2376,7 +2628,7 @@
       }
 
       function enterStandbyMode() {
-        if (isStandby || isLive || isConnecting || isLocalVoice || isDemoSpeaking) {
+        if (isStandby || isLive || isConnecting || isLocalVoice || isDemoSpeaking || settingsModal.classList.contains('open')) {
           return;
         }
         isStandby = true;
@@ -2401,7 +2653,7 @@
       function resetStandbyTimer() {
         clearTimeout(standbyIdleTimer);
         const timeoutSec = getStandbyTimeoutSec();
-        if (timeoutSec <= 0 || isLive || isConnecting || isLocalVoice || isStandby) {
+        if (timeoutSec <= 0 || isLive || isConnecting || isLocalVoice || isStandby || settingsModal.classList.contains('open')) {
           return;
         }
         standbyIdleTimer = setTimeout(() => {
@@ -2430,8 +2682,41 @@
       });
 
       // ============================================================
-      // 12. Event Listeners
+      // 12. Settings Modal & Event Listeners
       // ============================================================
+      function openSettings() {
+        clearTimeout(standbyIdleTimer);
+        apiKeyInput.value = getActiveApiKey();
+        modelInput.value = getActiveModel();
+        standbyTimeoutSelect.value = String(getStandbyTimeoutSec());
+        renderRealTokens();
+
+        const hasBridge = Boolean(window.AndroidBridge && typeof window.AndroidBridge.openApp === 'function');
+        const isStandalone = Boolean(
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+          || window.navigator.standalone
+        );
+        const wakeInfo = wakeLockActive
+          ? ' • เปิดจอค้างไว้ (Wake Lock) ทำงานอยู่'
+          : (navigator.wakeLock ? ' • รองรับเปิดจอค้างไว้ (Wake Lock)' : '');
+
+        if (hasBridge) {
+          envStatus.innerHTML = '<strong>โหมด Android WebView:</strong> ตรวจพบ AndroidBridge พร้อมสั่งเปิด Spotify, YouTube และ Netflix ผ่าน Intent' + wakeInfo;
+        } else if (isStandalone) {
+          envStatus.innerHTML = '<strong>โหมด PWA (แอปเต็มหน้าจอ):</strong> ติดตั้งบนหน้าจอหลักแล้ว รองรับ Deep Link สลับเปิดแอป' + wakeInfo;
+        } else {
+          envStatus.innerHTML = '<strong>โหมดเว็บเบราว์เซอร์ (รองรับ PWA + Deep Link):</strong> เปิดผ่าน HTTPS แล้วกด "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" ใน Chrome เพื่อใช้งานเต็มจอ' + wakeInfo;
+        }
+
+        settingsModal.classList.add('open');
+        apiKeyInput.focus();
+      }
+
+      function closeSettings() {
+        settingsModal.classList.remove('open');
+        resetStandbyTimer();
+      }
+
       weatherPill.addEventListener('click', () => {
         showWeatherDetail = !showWeatherDetail;
         renderRealWeather();
@@ -2440,6 +2725,40 @@
       weatherLocationSelect.addEventListener('change', () => {
         saveSetting(STORAGE_KEY_WEATHER_LOC, weatherLocationSelect.value);
         renderRealWeather();
+      });
+
+      openSettingsBtn.addEventListener('click', openSettings);
+      tokenChip.addEventListener('click', openSettings);
+      closeSettingsBtn.addEventListener('click', closeSettings);
+      cancelSettingsBtn.addEventListener('click', closeSettings);
+
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettings();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && settingsModal.classList.contains('open')) {
+          closeSettings();
+        }
+      });
+
+      saveSettingsBtn.addEventListener('click', () => {
+        const key = apiKeyInput.value.trim();
+        const model = modelInput.value.trim() || DEFAULT_MODEL;
+        const standbySec = standbyTimeoutSelect.value;
+
+        try {
+          window.localStorage.setItem(STORAGE_KEY_API, key);
+        } catch (e) {}
+        saveSetting(STORAGE_KEY_MODEL, model);
+        saveSetting(STORAGE_KEY_STANDBY, standbySec);
+        renderRealTokens();
+        closeSettings();
+        showError('');
+        setSubtitle(
+          key ? 'บันทึก API Key แล้ว แตะปุ่มไมค์เพื่อเริ่มคุยได้เลย' : 'ล้าง API Key แล้ว (ใช้งานโหมดเสียงในเครื่องได้)',
+          key ? 'โมเดล: ' + model : 'โหมดคำสั่งเสียงในเครื่องพร้อมใช้งาน'
+        );
       });
 
       micBtn.addEventListener('click', () => {
